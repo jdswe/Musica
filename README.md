@@ -8,10 +8,10 @@ Aprende música desde cero: **piano 3D de 88 teclas**, **guitarra acústica**, *
 - **Piano 3D**: tócalo con el teclado del PC (portátil o externo), ratón, pantalla táctil o un teclado MIDI. Pedal de sustain, 88 teclas, detector de acordes y resaltado de escalas/acordes.
 - **Tonalidades**: astrolabio 3D del círculo de quintas que gira, con grados I–vii°, armaduras, relativas, progresiones famosas que suenan, explicación de mayor vs menor y **transportador de canciones** con sugerencia de cejilla.
 - **Guitarra**: mástil interactivo, 33 acordes con diagrama, generador de acordes con cejilla, 16 rasgueos (pop, balada, cumbia, vals, 6/8, reggae, arpegios, travis…) con metrónomo, afinador y trucos.
-- **Ritmo**: metrónomo preciso, figuras, compases y juego de pulso.
+- **Ritmo**: secuenciador visual (bombo, caja, platillo, clave y rasgueo ↓↑ de guitarra) con 8 ritmos: pop, balada, dembow, cumbia, reggae, bossa nova, vals y 6/8. La casilla que suena se ilumina y el contador dice "1 e y a". Además metrónomo, figuras y juego de pulso.
 - **Oído**: 6 ejercicios con puntaje (mayor/menor, intervalos, acordes, grados, progresiones, notas).
 - **Canto**: afinador con trazo de la voz, "repite la nota", perfil vocal orientativo (tipo y subtipo: ligero, lírico, spinto, dramático…), calentamientos y técnica.
-- **Teoría**: 15 lecciones con sonido + glosario. **Ruta** de aprendizaje con progreso guardado.
+- **Teoría**: curso de 23 lecciones en 3 niveles (fundamentos, lectura y armonía), cada una con partitura real, piano y mástil de guitarra que se iluminan a la vez que suena, y un test. Lectura de notas en clave de Sol y de Fa, diccionario de acordes con 12 raíces (partitura bien deletreada, piano y diagrama de guitarra) y glosario. **Ruta** de aprendizaje con progreso guardado.
 
 ## Teclado del PC → piano
 | Fila | Teclas | Notas |
@@ -37,10 +37,11 @@ Abre http://localhost:8080
 
 ## Detalles técnicos
 - HTML + CSS + módulos ES, sin compilación. three.js 0.187 (MIT) incluido en `vendor/`.
-- Todo el sonido se sintetiza con Web Audio (sin descargas): piano por síntesis aditiva, guitarra por Karplus-Strong con afinación corregida. Afinación estándar **La4 = 440 Hz** (ISO 16), verificada con un detector de tono: error ≤ 0,4 cents.
+- Todo el sonido se sintetiza con Web Audio (sin descargas): piano con una onda periódica precalculada (2 osciladores por nota, máximo 28 voces y limitador final), guitarra por Karplus-Strong con afinación corregida y batería sintetizada. Afinación estándar **La4 = 440 Hz** (ISO 16), verificada con un detector de tono: error ≤ 0,2 cents.
+- Partituras en SVG con la fuente musical **Bravura** (SMuFL): claves, armaduras, figuras, puntillos, ligaduras, dinámicas y cursor de reproducción.
 - Privacidad: sin servidor, sin rastreadores, sin cuentas. El micrófono se analiza en el navegador y nunca se graba ni se envía. El progreso se guarda en `localStorage`.
 - Pruebas: `node --test tests/`
 - Documentación del proyecto (AI CDL): [`docs/AI-CDL.md`](docs/AI-CDL.md)
 
 ## Licencia
-Código y contenido: MIT. three.js: MIT (ver `vendor/three/LICENSE`). Bricolage Grotesque: SIL OFL 1.1 (ver `vendor/fonts/BricolageGrotesque-OFL.txt`).
+Código y contenido: MIT. three.js: MIT (ver `vendor/three/LICENSE`). Bricolage Grotesque: SIL OFL 1.1 (ver `vendor/fonts/BricolageGrotesque-OFL.txt`). Bravura (Steinberg Media Technologies, paquete npm `@vexflow-fonts/bravura` 1.0.2): SIL OFL 1.1 (ver `vendor/fonts/Bravura-OFL.txt`).

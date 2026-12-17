@@ -15,7 +15,10 @@ export function audio() {
     wet = ctx.createGain(); wet.gain.value = 0.22;
     const rev = ctx.createConvolver(); rev.buffer = impulse(2.4, 2.6);
     dry.connect(comp); wet.connect(rev); rev.connect(comp);
-    comp.connect(master); master.connect(ctx.destination);
+    // Limitador final: por muchas notas que suenen, la salida nunca satura.
+    const lim = ctx.createDynamicsCompressor();
+    lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12;
+    comp.connect(lim); lim.connect(master); master.connect(ctx.destination);
   }
   if (ctx.state === 'suspended') ctx.resume();
   return ctx;
@@ -52,77 +55,109 @@ function noise() {
   return noiseBuf;
 }
 
+// Gestor de voces: limita cuántas notas suenan a la vez. Sin límite, un glissando largo
+// acumulaba cientos de osciladores, el navegador perdía audio y saturaba ("suena durísimo").
+const MAX_VOICES = 28;
+const active = [];
+function register(v) {
+  const t = ctx.currentTime;
+  for (let i = active.length - 1; i >= 0; i--) if (active[i].endAt < t) active.splice(i, 1);
+  active.push(v);
+  while (active.length > MAX_VOICES) active.shift().kill();
+}
+/** Una misma cuerda no suena dos veces: si se repite la nota, la anterior se apaga. */
+function restrike(key, t) {
+  for (const v of active) if (v.key === key && v.endAt > t && v.start <= t) v.kill(t);
+}
+
+// Timbre de piano precalculado: una sola onda con 28 armónicos por registro (mucho más barato
+// que un oscilador por armónico). El brillo que se apaga lo da un filtro con envolvente.
+const waves = new Map();
+function pianoWave(bucket) {
+  if (waves.has(bucket)) return waves.get(bucket);
+  const n = 28, re = new Float32Array(n + 1), im = new Float32Array(n + 1);
+  for (let k = 1; k <= n; k++) {
+    let a = Math.pow(k, -1.15) * Math.exp(-(k - 1) * (0.12 + bucket * 0.05));
+    if (k % 8 === 0) a *= 0.25; // el martillo golpea cerca de 1/8 de la cuerda: ese armónico casi no suena
+    if (k === 1 && bucket === 0) a *= 0.75;
+    im[k] = a;
+  }
+  const w = ctx.createPeriodicWave(re, im);
+  waves.set(bucket, w); return w;
+}
+
 /**
  * Toca una nota de piano. Devuelve { stop(when) }.
  * Si `dur` se da, la nota se suelta sola.
  */
 export function piano(midi, { vel = 0.8, when, dur, silent = false } = {}) {
   audio();
-  const t = when ?? ctx.currentTime;
+  const t = Math.max(when ?? ctx.currentTime, ctx.currentTime);
+  restrike('p' + midi, t);
   const f = midiToFreq(midi);
   const reg = Math.min(1, Math.max(0, (midi - 21) / 87)); // 0 grave → 1 agudo
-  const sustainT = 1.2 + 9 * Math.pow(1 - reg, 1.6); // segundos hasta apagarse
-  const amp = 0.16 * vel * (1.1 - reg * 0.45);
-  const nyq = Math.min(ctx.sampleRate / 2 * 0.9, 11000);
-  const B = 0.00012; // inarmonicidad muy leve (cuerdas reales)
+  const sustainT = 1.2 + 8 * Math.pow(1 - reg, 1.6);
+  const amp = 0.17 * (0.35 + 0.65 * vel) * (1.1 - reg * 0.45);
+  const nyq = ctx.sampleRate / 2 * 0.9;
 
   const g = ctx.createGain();
-  g.gain.value = 1;
-  const oscs = [];
-  const maxN = midi < 48 ? 12 : midi < 72 ? 9 : 6;
-  let norm = 0;
-  const parts = [];
-  for (let n = 1; n <= maxN; n++) {
-    const fn = n * f * Math.sqrt(1 + B * n * n);
-    if (fn > nyq) break;
-    // brillo depende de la fuerza; los parciales 1–3 dominan
-    const a = Math.pow(n, -1.25) * Math.exp(-(n - 1) * (0.55 - 0.35 * vel)) * (n === 1 && midi < 40 ? 0.7 : 1);
-    norm += a; parts.push([n, fn, a]);
-  }
-  for (const [n, fn, a0] of parts) {
-    const a = (a0 / norm) * amp * 1.6;
-    const pg = ctx.createGain();
-    const tau = sustainT / (1 + 0.55 * (n - 1));
-    pg.gain.setValueAtTime(0, t);
-    pg.gain.linearRampToValueAtTime(a, t + 0.003 + 0.002 * n * 0);
-    pg.gain.setTargetAtTime(a * 0.32, t + 0.004, Math.max(0.05, tau * 0.12)); // caída rápida inicial
-    pg.gain.setTargetAtTime(0, t + 0.25, tau * 0.45); // resonancia larga
-    const detunes = n <= 2 ? [0, 0.4, -0.4] : [0];
-    for (const d of detunes) {
-      const o = ctx.createOscillator();
-      o.type = 'sine'; o.frequency.value = fn; o.detune.value = d;
-      const og = detunes.length > 1 ? ctx.createGain() : null;
-      if (og) { og.gain.value = 1 / detunes.length; o.connect(og); og.connect(pg); } else o.connect(pg);
-      o.start(t); oscs.push(o);
-    }
-    pg.connect(g);
-  }
-
-  // golpe del martillo (muy corto, filtrado)
+  // Cuerda principal: forma de onda rica → filtro que se cierra con el tiempo.
+  const o1 = ctx.createOscillator(); o1.setPeriodicWave(pianoWave(Math.min(4, Math.floor(reg * 5))));
+  o1.frequency.value = f;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.6;
+  const bright = Math.min(nyq, f * (3 + 9 * vel));
+  lp.frequency.setValueAtTime(bright, t);
+  lp.frequency.setTargetAtTime(Math.min(nyq, f * 1.8 + 200), t + 0.01, sustainT * 0.18);
+  const e1 = ctx.createGain();
+  e1.gain.setValueAtTime(0, t);
+  e1.gain.linearRampToValueAtTime(amp, t + 0.004);
+  e1.gain.setTargetAtTime(amp * 0.35, t + 0.005, Math.max(0.06, sustainT * 0.1));
+  e1.gain.setTargetAtTime(0, t + 0.3, sustainT * 0.4);
+  o1.connect(lp); lp.connect(e1); e1.connect(g);
+  // Segunda cuerda casi al unísono (+0,5 cents): da el "latido" cálido sin desafinar.
+  const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = f; o2.detune.value = 0.5;
+  const e2 = ctx.createGain();
+  e2.gain.setValueAtTime(0, t);
+  e2.gain.linearRampToValueAtTime(amp * 0.45, t + 0.006);
+  e2.gain.setTargetAtTime(0, t + 0.2, sustainT * 0.5);
+  o2.connect(e2); e2.connect(g);
+  // Golpe del martillo (muy corto, filtrado).
   const hn = ctx.createBufferSource(); hn.buffer = noise();
   const hb = ctx.createBiquadFilter(); hb.type = 'bandpass'; hb.frequency.value = Math.min(6000, f * 3); hb.Q.value = 0.9;
-  const hg = ctx.createGain(); hg.gain.setValueAtTime(0.025 * vel, t); hg.gain.exponentialRampToValueAtTime(0.0001, t + 0.025);
+  const hg = ctx.createGain(); hg.gain.setValueAtTime(0.02 * vel, t); hg.gain.exponentialRampToValueAtTime(0.0001, t + 0.025);
   hn.connect(hb); hb.connect(hg); hg.connect(g); hn.start(t); hn.stop(t + 0.04);
 
   out(g, 0.9);
-  const end = t + sustainT + 0.5;
-  oscs.forEach((o) => o.stop(end));
+  let end = t + sustainT * 2.2;
+  o1.start(t); o2.start(t); o1.stop(end); o2.stop(end);
   if (!silent) emit({ type: 'on', midi, when: t, instrument: 'piano' });
 
   let stopped = false;
-  const voice = {
+  const finish = (s, tau) => {
+    g.gain.cancelScheduledValues(s);
+    g.gain.setValueAtTime(g.gain.value || 1, s);
+    g.gain.setTargetAtTime(0, s, tau);
+    end = Math.min(end, s + tau * 8);
+    try { o1.stop(end); o2.stop(end); } catch { /* ya detenido */ }
+    v.endAt = end;
+  };
+  const v = {
+    key: 'p' + midi, start: t, endAt: end,
     stop(w) {
       if (stopped) return; stopped = true;
       const s = Math.max(w ?? ctx.currentTime, t + 0.02);
-      // apagador: cae en ~0,15 s (más lento en graves)
-      g.gain.setValueAtTime(1, s);
-      g.gain.setTargetAtTime(0, s, 0.05 + 0.08 * (1 - reg));
-      oscs.forEach((o) => { try { o.stop(Math.min(end, s + 1)); } catch { /* ya detenido */ } });
+      finish(s, 0.05 + 0.08 * (1 - reg)); // apagador: más lento en los graves
       if (!silent) emit({ type: 'off', midi, when: s, instrument: 'piano' });
     },
+    kill(w) {
+      const s = Math.max(w ?? ctx.currentTime, ctx.currentTime);
+      if (!stopped && !silent) emit({ type: 'off', midi, when: s, instrument: 'piano' });
+      stopped = true; finish(s, 0.012);
+    },
   };
-  if (dur != null) voice.stop(t + dur);
-  return voice;
+  register(v);
+  if (dur != null) v.stop(t + dur);
+  return v;
 }
 
 /** Analizador conectado a la salida general (para medir afinación o visualizar). */
@@ -190,9 +225,10 @@ function guitarBus() {
   body = peak; return body;
 }
 
-export function pluck(midi, { when, vel = 0.8, dur = 2.8, silent = false } = {}) {
+export function pluck(midi, { when, vel = 0.8, dur = 2.8, silent = false, string = null } = {}) {
   audio();
-  const t = when ?? ctx.currentTime;
+  const t = Math.max(when ?? ctx.currentTime, ctx.currentTime);
+  restrike(string != null ? 's' + string : 'g' + midi, t);
   const ks = ksBuffer(midi);
   const src = ctx.createBufferSource(); src.buffer = ks.buf; src.playbackRate.value = ks.rate;
   const g = ctx.createGain();
@@ -201,7 +237,10 @@ export function pluck(midi, { when, vel = 0.8, dur = 2.8, silent = false } = {})
   src.connect(g); g.connect(guitarBus());
   src.start(t); src.stop(t + dur + 0.6);
   if (!silent) emit({ type: 'on', midi, when: t, instrument: 'guitar' });
-  return { stop(w) { g.gain.cancelScheduledValues(w ?? ctx.currentTime); g.gain.setTargetAtTime(0.0001, w ?? ctx.currentTime, 0.04); } };
+  const fade = (w, tau) => { const s = Math.max(w ?? ctx.currentTime, ctx.currentTime); g.gain.cancelScheduledValues(s); g.gain.setTargetAtTime(0.0001, s, tau); v.endAt = s + tau * 8; };
+  const v = { key: string != null ? 's' + string : 'g' + midi, start: t, endAt: t + dur + 0.6, stop: (w) => fade(w, 0.04), kill: (w) => fade(w, 0.01) };
+  register(v);
+  return v;
 }
 
 /** Rasgueo: midis de grave a agudo. dir 'down' (grave→agudo) o 'up'. */
@@ -239,6 +278,35 @@ export function click({ when, accent = false, vel = 1, sound = 'click' } = {}) {
   o.frequency.value = accent ? 1760 : 1100;
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime((accent ? 0.5 : 0.3) * vel, t + 0.001); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
   o.connect(g); out(g, 0.05); o.start(t); o.stop(t + 0.06);
+}
+
+/** Batería sintetizada para el secuenciador de ritmos: kick, snare, hat, rim. */
+export function drum(kind, { when, vel = 1 } = {}) {
+  audio();
+  const t = Math.max(when ?? ctx.currentTime, ctx.currentTime);
+  const g = ctx.createGain();
+  if (kind === 'kick') {
+    const o = ctx.createOscillator(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9 * vel, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+    o.connect(g); out(g, 0.05); o.start(t); o.stop(t + 0.4);
+  } else if (kind === 'snare') {
+    const n = ctx.createBufferSource(); n.buffer = noise();
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1400;
+    const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = 190;
+    const og = ctx.createGain(); og.gain.setValueAtTime(0.35 * vel, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5 * vel, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    n.connect(hp); hp.connect(g); o.connect(og); og.connect(g); out(g, 0.25); n.start(t); n.stop(t + 0.2); o.start(t); o.stop(t + 0.1);
+  } else if (kind === 'hat') {
+    const n = ctx.createBufferSource(); n.buffer = noise();
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7000;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22 * vel, t + 0.001); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    n.connect(hp); hp.connect(g); out(g, 0.05); n.start(t); n.stop(t + 0.06);
+  } else if (kind === 'rim') {
+    const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = 820;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 3;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4 * vel, t + 0.001); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+    o.connect(bp); bp.connect(g); out(g, 0.1); o.start(t); o.stop(t + 0.05);
+  }
 }
 
 /** Tic mecánico (trinquete) para el astrolabio. */

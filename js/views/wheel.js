@@ -229,7 +229,7 @@ export function mount(root) {
 
     const diaBtns = dia.map((c) => {
       const b = h('button.dia', { style: { '--c': T.noteColor(c.root) }, title: c.fn },
-        h('div.deg', c.degree), h('div.nm', { style: { color: T.noteColor(c.root) } }, chordLabel(c.name)), h('div.fn', c.fn));
+        h('div.deg', c.degree), h('div.nm', chordLabel(c.name)), h('div.fn', c.fn));
       b.addEventListener('click', () => playDia(c, b));
       return b;
     });

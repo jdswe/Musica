@@ -42,6 +42,15 @@ async function render({ keepScroll = false } = {}) {
     const mounted = (await mod.mount(view, rest)) || null;
     if (my !== token) { mounted?.unmount?.(); return; }
     current = mounted;
+    // Cabecera común: el título y la introducción de cada vista forman el mismo bloque.
+    const h1 = view.querySelector(':scope > h1:first-child');
+    if (h1) {
+      const head = document.createElement('header'); head.className = 'page-head';
+      const col = document.createElement('div');
+      const lead = h1.nextElementSibling?.matches('.lead, p') ? h1.nextElementSibling : null;
+      col.append(h1); if (lead) { lead.classList.add('lead'); col.append(lead); }
+      head.append(col); view.prepend(head);
+    }
     document.title = 'Music';
     if (keepScroll && route === lastRoute) window.scrollTo({ top: y }); else window.scrollTo({ top: 0 });
     lastRoute = route;

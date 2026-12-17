@@ -5,6 +5,32 @@ import { noteColor, mod } from '../core/theory.js';
 
 const BLACK = new Set([1, 3, 6, 8, 10]);
 
+/**
+ * Glissando: al arrastrar el dedo o el ratón sobre `container`, llama a onEnter(el) cada vez que
+ * el puntero entra en un elemento con `data-glide`. Usa elementFromPoint (la captura del puntero
+ * hace que e.target sea siempre el contenedor). Devuelve una función para quitar los escuchas.
+ */
+export function glide(container, onEnter) {
+  const cur = new Map(); // pointerId → elemento actual
+  const hit = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-glide]');
+  const down = (e) => {
+    const el = e.target.closest?.('[data-glide]'); if (!el || !container.contains(el)) return;
+    e.preventDefault();
+    try { container.setPointerCapture(e.pointerId); } catch { /* puntero ya liberado */ }
+    cur.set(e.pointerId, el); onEnter(el, e);
+  };
+  const move = (e) => {
+    if (!cur.has(e.pointerId)) return;
+    const el = hit(e);
+    if (el && el !== cur.get(e.pointerId) && container.contains(el)) { cur.set(e.pointerId, el); onEnter(el, e); }
+  };
+  const end = (e) => cur.delete(e.pointerId);
+  container.addEventListener('pointerdown', down);
+  container.addEventListener('pointermove', move);
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => container.addEventListener(t, end));
+  return () => { container.removeEventListener('pointerdown', down); container.removeEventListener('pointermove', move); };
+}
+
 /** Teclado 2D compacto y clicable. Devuelve { el, highlight(pcs|midis), destroy() } */
 export function miniPiano({ from = 48, to = 72, labels = true, onPlay, flats = false, listen = true } = {}) {
   const el = h('div.mini-piano', { role: 'group', 'aria-label': 'Teclado de piano' });
@@ -16,17 +42,17 @@ export function miniPiano({ from = 48, to = 72, labels = true, onPlay, flats = f
     const pc = m % 12, black = BLACK.has(pc);
     const k = h(black ? 'div.b' : 'div.w', {
       role: 'button', tabindex: black ? -1 : 0, 'aria-label': nn(pc, { flats }) + (Math.floor(m / 12) - 1),
-      style: { '--c': noteColor(pc) },
     }, labels && !black ? nn(pc, { flats }) : '');
+    k.style.setProperty('--c', noteColor(pc));
     if (black) {
       const wi = whites.indexOf(m - 1);
       Object.assign(k.style, { left: `calc(${(wi + 1) * ww}% - ${ww * 0.3}%)`, width: ww * 0.6 + '%' });
     }
-    const play = (e) => { e.preventDefault(); audio(); piano(m, { dur: 1.2 }); onPlay?.(m); };
-    k.addEventListener('pointerdown', play);
-    k.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') play(e); });
+    k.dataset.glide = m;
+    k.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); audio(); piano(m, { dur: 1.2 }); onPlay?.(m); } });
     keys.set(m, k); el.append(k);
   }
+  glide(el, (k) => { const m = +k.dataset.glide; audio(); piano(m, { dur: 1.2 }); onPlay?.(m); });
   const off = listen ? onNote((e) => {
     const k = keys.get(e.midi); if (!k) return;
     at(e.when, () => k.classList.toggle('on', e.type === 'on'));

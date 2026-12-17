@@ -1,6 +1,8 @@
 // Ritmo: figuras, compases, metrónomo y juego de pulso.
 import { h, tabs, setLabel } from '../core/ui.js';
-import { audio, click, Scheduler, at, now, piano } from '../core/audio.js';
+import { audio, click, Scheduler, at, now, piano, drum, strum, chuck } from '../core/audio.js';
+import { icon, chordLabel } from '../core/ui.js';
+import { findShape } from './guitar.js';
 import { update, get } from '../core/store.js';
 
 const FIGURES = [
@@ -23,6 +25,7 @@ export function mount(root) {
   const body = h('div');
   let un = null;
   const sections = [
+    { label: '🔁 Ver el ritmo', render: sequencer },
     { label: '🥁 Metrónomo', render: metronome },
     { label: '♩ Figuras y compases', render: figures },
     { label: '🎯 Juego de pulso', render: tapGame },
@@ -147,4 +150,122 @@ function tapGame(setUn) {
     h('p.muted', `Escucharás 4 clics de preparación y luego ${BEATS} clics a ${BPM} bpm. Toca exactamente con cada clic. Verde = menos de 30 ms de error (nivel profesional).`),
     status, h('div', { style: { margin: '14px 0' } }, line), pad,
     h('div.row', { style: { marginTop: '12px' } }, h('button.btn.primary', { on: { click: start } }, '▶ Empezar')), res, best);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Secuenciador visual: cada fila es un instrumento y cada casilla un golpe. Mientras suena, la
+// columna actual se ilumina, el contador dice en qué parte del tiempo estás y el rasgueo de la
+// guitarra muestra si va hacia abajo (↓) o hacia arriba (↑).
+// ---------------------------------------------------------------------------------------------
+const LANES = [
+  { id: 'kick', name: 'Bombo', color: '#e89e64' },
+  { id: 'snare', name: 'Caja', color: '#92aefb' },
+  { id: 'hat', name: 'Platillo', color: '#d0ad54' },
+  { id: 'rim', name: 'Clave / aro', color: '#d996d6' },
+];
+const GROOVES = [
+  { name: 'Pop / rock', sig: '4/4', per: 4, bpm: 96, kick: 'x.......x.x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', rim: '................', strum: 'D...D.U...U.D.U.',
+    tip: 'El rasgueo más usado del pop: ↓ ↓↑ ↑↓↑. La mano baja y sube sin parar; solo toca las cuerdas donde hay flecha.' },
+  { name: 'Balada', sig: '4/4', per: 4, bpm: 72, kick: 'x.......x.......', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', rim: '................', strum: 'D.....D.D.U.D...',
+    tip: 'Deja respirar el acorde: un golpe largo al principio y un pequeño adorno al final del compás.' },
+  { name: 'Reggaetón (dembow)', sig: '4/4', per: 4, bpm: 92, kick: 'x...x...x...x...', snare: '...x..x....x..x.', hat: 'x.x.x.x.x.x.x.x.', rim: '................', strum: 'D..D..D.D..D..D.',
+    tip: 'Bombo en cada tiempo y la caja "tresillo" del dembow: 3 + 3 + 2. La guitarra repite ese mismo dibujo.' },
+  { name: 'Cumbia', sig: '4/4', per: 4, bpm: 96, kick: 'x.......x.......', snare: '....x.......x...', hat: 'x.xxx.xxx.xxx.xx', rim: '..x...x...x...x.', strum: '..D...D...D...D.',
+    tip: 'El acorde cae a contratiempo (en el "y"), mientras el bajo marca el tiempo. Ese desfase es lo que hace bailar.' },
+  { name: 'Reggae (one drop)', sig: '4/4', per: 4, bpm: 76, kick: '........x.......', snare: '........x.......', hat: 'x.x.x.x.x.x.x.x.', rim: '................', strum: '....D.......D...',
+    tip: 'Nada en el 1: el golpe fuerte está en el 3 y la guitarra hace el "skank" corto en el 2 y el 4.' },
+  { name: 'Bossa nova', sig: '4/4', per: 4, bpm: 120, kick: 'x..xx..xx..xx..x', snare: '................', hat: 'x.x.x.x.x.x.x.x.', rim: 'x..x..x...x..x..', strum: 'D..D..D...D..D..',
+    tip: 'El bajo alterna en "1 … 2 y" y la clave dibuja un patrón de 3 + 2 que la guitarra imita.' },
+  { name: 'Vals', sig: '3/4', per: 4, bpm: 132, kick: 'x...........', snare: '....x...x...', hat: 'x...x...x...', rim: '............', strum: 'D...D...D...',
+    tip: 'UN-dos-tres: el bajo solo en el 1 y el acorde en el 2 y el 3.' },
+  { name: 'Balada 6/8', sig: '6/8', per: 6, bpm: 56, kick: 'x...........', snare: '......x.....', hat: 'x.x.x.x.x.x.', rim: '............', strum: 'D...D.U.D...',
+    tip: 'Dos grupos de tres corcheas: UN-dos-tres-CUA-tro-cin. Muy usado en baladas y bambucos.' },
+];
+const pattern = (str) => [...str].map((c) => c === 'x');
+function countLabels(g) {
+  const n = g.kick.length;
+  if (g.sig === '6/8') return Array.from({ length: n }, (_, i) => (i % 2 === 0 ? String(i / 2 + 1) : 'y'));
+  return Array.from({ length: n }, (_, i) => (i % 4 === 0 ? String(i / 4 + 1) : ['', 'e', 'y', 'a'][i % 4]));
+}
+
+function sequencer(setUn) {
+  let g = GROOVES[0], grid = {}, strumPat = [], chordName = 'G', cur = -1;
+  const sched = new Scheduler({ bpm: g.bpm, stepsPerBeat: g.per, onStep });
+  const board = h('div.seq');
+  const strumLane = h('div.strum-lane', { 'aria-label': 'Rasgueo de guitarra' });
+  const count = h('div.stat', h('b', '—'), h('span', 'tiempo'));
+  const tipEl = h('p.muted', { style: { margin: 0 } });
+  const bpmIn = h('input', { type: 'range', min: 50, max: 180, value: g.bpm, 'aria-label': 'Tempo' });
+  const bpmOut = h('b');
+  const playBtnEl = h('button.btn.primary.big', { type: 'button', on: { click: toggle } }, '▶ Reproducir');
+  let cells = [], counts = [], strumCells = [];
+
+  function load(next) {
+    g = next; cur = -1;
+    grid = Object.fromEntries(LANES.map((l) => [l.id, pattern(g[l.id])]));
+    strumPat = [...g.strum];
+    sched.bpm = g.bpm; sched.stepsPerBeat = g.per; bpmIn.value = g.bpm; bpmOut.textContent = g.bpm + ' bpm';
+    tipEl.textContent = g.tip;
+    paint();
+  }
+  function paint() {
+    const n = g.kick.length, labels = countLabels(g);
+    board.style.setProperty('--steps', n); strumLane.style.setProperty('--steps', n);
+    counts = labels.map((t, i) => h('span' + (i % g.per === 0 ? '.beat' : ''), t));
+    cells = [];
+    const rows = LANES.map((l) => {
+      const row = h('div.seq-row', h('span.lane', h('i', { style: { width: '10px', height: '10px', borderRadius: '50%', background: l.color, display: 'inline-block' } }), l.name));
+      grid[l.id].forEach((on, i) => {
+        const c = h('button.seq-cell' + (i % g.per === 0 ? '.beat' : ''), { type: 'button', 'aria-pressed': String(on), 'aria-label': `${l.name}, paso ${i + 1}`,
+          on: { click: () => { grid[l.id][i] = !grid[l.id][i]; c.setAttribute('aria-pressed', String(grid[l.id][i])); if (grid[l.id][i]) { audio(); drum(l.id); } } } });
+        c.style.setProperty('--lc', l.color);
+        cells.push({ i, el: c }); row.append(c);
+      });
+      return row;
+    });
+    board.replaceChildren(h('div.seq-count', h('span'), ...counts), ...rows, strumLane);
+    strumCells = strumPat.map((c) => h('span' + (c === 'D' ? '.d' : c === 'U' ? '.u' : ''), c === 'D' ? '↓' : c === 'U' ? '↑' : '·'));
+    strumLane.replaceChildren(h('span.lane', icon('guitar', { size: 16 }), 'Guitarra'), ...strumCells);
+  }
+  function onStep(step, time) {
+    const n = g.kick.length, i = step % n;
+    LANES.forEach((l) => { if (grid[l.id][i]) drum(l.id, { when: time, vel: l.id === 'hat' && i % g.per ? 0.6 : 1 }); });
+    const s = strumPat[i];
+    if (s === 'D' || s === 'U') {
+      const sh = findShape(chordName);
+      const midis = sh.frets.map((f, k) => (f < 0 ? null : [40, 45, 50, 55, 59, 64][k] + f)).filter((x) => x != null);
+      strum(midis, { when: time, dir: s === 'D' ? 'down' : 'up', vel: 0.55, dur: (60 / sched.bpm) * 0.9 });
+    }
+    at(time, () => {
+      cur = i;
+      cells.forEach((c) => { c.el.classList.toggle('now', c.i === i); c.el.classList.toggle('hit', c.i === i && c.el.getAttribute('aria-pressed') === 'true'); });
+      counts.forEach((c, k) => c.classList.toggle('now', k === i));
+      strumCells.forEach((c, k) => c.classList.toggle('now', k === i));
+      count.firstChild.textContent = countLabels(g)[i] || '·';
+    });
+  }
+  function toggle() {
+    if (sched.running) { stop(); return; }
+    audio(); sched.start(); setLabel(playBtnEl, '⏹ Detener');
+  }
+  function stop() {
+    sched.stop(); setLabel(playBtnEl, '▶ Reproducir');
+    cells.forEach((c) => c.el.classList.remove('now', 'hit')); counts.forEach((c) => c.classList.remove('now')); strumCells.forEach((c) => c.classList.remove('now'));
+    count.firstChild.textContent = '—';
+  }
+  bpmIn.addEventListener('input', () => { sched.bpm = Number(bpmIn.value); bpmOut.textContent = bpmIn.value + ' bpm'; });
+  setUn(() => sched.stop());
+  const chordSel = h('select', { 'aria-label': 'Acorde de la guitarra', on: { change: (e) => { chordName = e.target.value; } } },
+    ['G', 'C', 'D', 'Em', 'Am', 'E'].map((c) => h('option', { value: c }, chordLabel(c))));
+  const presets = h('div.row', GROOVES.map((x, k) => h('button.chip', { type: 'button', 'aria-pressed': String(k === 0),
+    on: { click: (e) => { [...presets.children].forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); const was = sched.running; stop(); load(x); if (was) toggle(); } } }, x.name, h('span.muted', ' ' + x.sig))));
+  load(g);
+  return h('div.modules',
+    h('section.panel', h('div.module-head', h('span.ico-badge', icon('repeat')), h('div', h('h2', 'Mira el ritmo mientras suena'),
+      h('p', 'Cada fila es un instrumento y cada casilla un golpe. La columna iluminada es el instante que suena. Toca una casilla para quitar o poner un golpe.'))),
+    h('div', { style: { display: 'grid', gap: '18px' } }, presets,
+      h('div.row', { style: { gap: '22px' } }, playBtnEl, h('label.field', 'Tempo ', bpmIn), bpmOut, count, h('span.spacer'), h('label.field', 'Acorde de la guitarra', chordSel)),
+      board,
+      h('p.small.muted', { style: { margin: 0 } }, 'Rasgueo: ↓ la mano baja hacia el suelo, ↑ sube hacia el techo, · la mano pasa sin tocar.'),
+      h('div.keyidea', icon('bulb', { size: 20 }), tipEl))));
 }

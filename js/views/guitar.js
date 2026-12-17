@@ -3,6 +3,7 @@ import { h, svg, nn, chordLabel, tabs, toast, setLabel } from '../core/ui.js';
 import * as T from '../core/theory.js';
 import { audio, pluck, strum, chuck, click, Scheduler, at, now } from '../core/audio.js';
 import { tunerWidget } from './tuner.js';
+import { glide } from './components.js';
 
 export const TUNING = [40, 45, 50, 55, 59, 64]; // Mi2 La2 Re3 Sol3 Si3 Mi4 (6ª → 1ª)
 const STRING_NAMES = ['6ª Mi', '5ª La', '4ª Re', '3ª Sol', '2ª Si', '1ª Mi'];
@@ -154,6 +155,7 @@ function fretboardSection() {
   const FRETS = 15;
   let mode = 'scale', rootPc = 9, scale = 'pentaMinor', chordSym = '', zone = null;
   const wrap = h('div.fretboard');
+  glide(wrap, (spot) => spot.__play?.());
   const info = h('p.small.muted');
   const rootSel = h('select', { 'aria-label': 'Tónica' }, Array.from({ length: 12 }, (_, i) => h('option', { value: i, selected: i === rootPc }, nn(i, { both: true }))));
   const modeSel = h('select', { 'aria-label': 'Qué mostrar' },
@@ -201,8 +203,9 @@ function fretboardSection() {
         const spot = svg('g', { class: 'spot', tabindex: show ? 0 : -1, role: 'button', 'aria-label': `${STRING_NAMES[s]}, traste ${f}: ${nn(pc, { flats })}` });
         spot.append(svg('circle', { cx, cy, r: 15, fill: show ? T.noteColor(pc) : 'transparent', stroke: show && pc === rootPc ? '#fff' : 'none', 'stroke-width': 3, opacity: show ? 1 : 0.001 }));
         if (show) spot.append(svg('text', { x: cx, y: cy + 4.5, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 800, fill: '#111' }, mode === 'scale' && T.SCALES[scale].steps.length <= 7 ? degreeLabel(pc) : nn(pc, { flats })));
-        const play = () => { audio(); pluck(midi); info.textContent = `${STRING_NAMES[s]} cuerda, traste ${f}: ${nn(pc, { flats, both: true })}${Math.floor(midi / 12) - 1}`; };
-        spot.addEventListener('pointerdown', play);
+        spot.dataset.glide = `${s},${f}`;
+        const play = () => { audio(); pluck(midi, { string: s }); info.textContent = `${STRING_NAMES[s]} cuerda, traste ${f}: ${nn(pc, { flats, both: true })}${Math.floor(midi / 12) - 1}`; };
+        spot.__play = play;
         spot.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } });
         g.append(spot);
       }

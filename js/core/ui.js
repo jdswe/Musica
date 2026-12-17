@@ -14,7 +14,8 @@ export function h(tag, props = {}, ...children) {
   for (const [k, v] of Object.entries(props)) {
     if (v == null || v === false || k === 'svg') continue;
     if (k === 'on') for (const [ev, fn] of Object.entries(v)) el.addEventListener(ev, fn);
-    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    // Object.assign ignora las variables CSS (--c, --off…): esas van con setProperty.
+    else if (k === 'style' && typeof v === 'object') for (const [sk, sv] of Object.entries(v)) { if (sk.startsWith('--')) el.style.setProperty(sk, sv); else el.style[sk] = sv; }
     else if (k === 'class') String(v).split(' ').filter(Boolean).forEach((c) => el.classList.add(c));
     else if (k === 'text') el.textContent = v;
     else if (typeof v === 'string' && v.startsWith('var(')) el.style.setProperty(k === 'stop-color' ? 'stop-color' : k, v); // tokens de tema en SVG
