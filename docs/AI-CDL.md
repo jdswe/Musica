@@ -11,8 +11,8 @@ Versión 1.0 · 2026-12-17 · Proyecto personal de aprendizaje (uso individual)
 | 5. Diseño técnico y pruebas | Completada | §5 | Sin persistencia en servidor |
 | 6. Backlog y planificación | Completada | §6 | 1 persona (IA) + revisión del usuario |
 | 7. Revisión previa al código | Completada · listo para construir | §7 | Matriz de trazabilidad |
-| 8. Construcción | En curso / ver §8 | código en `/` | |
-| 9. Entrega y operación | Plan | §9 | Uso local; publicar solo si el usuario lo autoriza |
+| 8. Construcción | MVP completado | `docs/VALIDACION.md` | Micrófono pendiente de prueba con voz real |
+| 9. Entrega y operación | Publicado (autorizado por el usuario) | https://jdswe.github.io/Musica/ | Repo público jdswe/Musica |
 
 ---
 
@@ -212,7 +212,7 @@ Ver `docs/VALIDACION.md` (resultados reales de pruebas y revisión en navegador)
 - Ejecutar: `python3 -m http.server 8080` en la carpeta y abrir `http://localhost:8080`.
 - Actualizaciones: editar archivos; no hay datos que migrar salvo `localStorage`.
 - Retiro: borrar la carpeta; para borrar el progreso, botón "Reiniciar progreso" en Ruta.
-- Publicación en internet: **no realizada**; requiere autorización expresa.
+- Publicación: GitHub Pages desde la rama `main` (raíz), autorizada por el usuario el 2026-12-17. Actualizar = `git push`.
 
 ## Licencias de terceros
 | Recurso | Versión | Licencia | Uso |
