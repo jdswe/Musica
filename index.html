@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Escuela de Música 3D · Piano, Guitarra, Canto y Oído</title>
+  <meta name="description" content="Aprende música desde cero: piano 3D, guitarra acústica, canto, oído y teoría, con sonido real e interactivo.">
+  <meta name="theme-color" content="#0b0f1e">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#app">Saltar al contenido</a>
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <header class="topbar">
+    <a class="brand" href="#/ruta" aria-label="Escuela de Música 3D, inicio">
+      <span class="brand-mark" aria-hidden="true">𝄞</span><span>Escuela<b>Música</b>3D</span>
+    </a>
+    <nav class="nav" aria-label="Secciones">
+      <a href="#/ruta" data-route="ruta">Ruta</a>
+      <a href="#/teoria" data-route="teoria">Teoría</a>
+      <a href="#/rueda" data-route="rueda">Rueda</a>
+      <a href="#/piano" data-route="piano">Piano 3D</a>
+      <a href="#/guitarra" data-route="guitarra">Guitarra</a>
+      <a href="#/ritmo" data-route="ritmo">Ritmo</a>
+      <a href="#/oido" data-route="oido">Oído</a>
+      <a href="#/canto" data-route="canto">Canto</a>
+    </nav>
+    <div class="top-tools">
+      <button id="naming" class="chip" title="Cambiar nombres de notas" aria-label="Cambiar nombres de notas entre Do Re Mi y C D E">Do · C</button>
+      <label class="vol" title="Volumen"><span aria-hidden="true">🔊</span><input id="volume" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volumen general"></label>
+    </div>
+  </header>
+  <main id="app" tabindex="-1"></main>
+  <noscript><p class="panel">Esta escuela necesita JavaScript para sonar y moverse.</p></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" font-family="system-ui, sans-serif" font-size="13">
+  <title>Escuela de Música 3D · Wireframes de las 8 vistas</title>
+  <rect width="1600" height="1000" fill="#0b0f1e"/>
+  <text x="40" y="44" fill="#ffc46b" font-size="24" font-weight="700">Escuela de Música 3D — wireframes (v1, 2026-12-17)</text>
+  <text x="40" y="68" fill="#a9b0cc">Barra superior fija: logo · Ruta · Teoría · Rueda · Piano 3D · Guitarra · Ritmo · Oído · Canto · [Do/C]</text>
+  <g fill="none" stroke="#3d4670" stroke-width="2">
+    <rect x="40" y="90" width="370" height="420" rx="14"/><rect x="430" y="90" width="370" height="420" rx="14"/>
+    <rect x="820" y="90" width="370" height="420" rx="14"/><rect x="1210" y="90" width="350" height="420" rx="14"/>
+    <rect x="40" y="540" width="370" height="420" rx="14"/><rect x="430" y="540" width="370" height="420" rx="14"/>
+    <rect x="820" y="540" width="370" height="420" rx="14"/><rect x="1210" y="540" width="350" height="420" rx="14"/>
+  </g>
+  <g fill="#f5e9d0" font-weight="700" font-size="16">
+    <text x="60" y="122">1 · Ruta (inicio)</text><text x="450" y="122">2 · Teoría</text>
+    <text x="840" y="122">3 · Rueda de tonalidades</text><text x="1230" y="122">4 · Piano 3D</text>
+    <text x="60" y="572">5 · Guitarra</text><text x="450" y="572">6 · Ritmo</text>
+    <text x="840" y="572">7 · Oído</text><text x="1230" y="572">8 · Canto</text>
+  </g>
+  <g fill="#283058">
+    <!-- Ruta -->
+    <rect x="60" y="140" width="330" height="90" rx="10"/>
+    <rect x="60" y="245" width="100" height="240" rx="8"/><rect x="175" y="245" width="100" height="240" rx="8"/><rect x="290" y="245" width="100" height="240" rx="8"/>
+    <!-- Teoría -->
+    <rect x="450" y="140" width="100" height="345" rx="8"/><rect x="565" y="140" width="215" height="345" rx="8"/>
+    <!-- Piano -->
+    <rect x="1230" y="140" width="310" height="200" rx="8"/><rect x="1230" y="355" width="310" height="130" rx="8"/>
+    <!-- Guitarra -->
+    <rect x="60" y="590" width="330" height="110" rx="8"/><rect x="60" y="715" width="160" height="220" rx="8"/><rect x="230" y="715" width="160" height="220" rx="8"/>
+    <!-- Ritmo -->
+    <rect x="450" y="590" width="330" height="120" rx="8"/><rect x="450" y="725" width="330" height="210" rx="8"/>
+    <!-- Oído -->
+    <rect x="840" y="590" width="330" height="60" rx="8"/><rect x="840" y="665" width="330" height="140" rx="8"/><rect x="840" y="820" width="330" height="115" rx="8"/>
+    <!-- Canto -->
+    <rect x="1230" y="590" width="310" height="170" rx="8"/><rect x="1230" y="775" width="310" height="160" rx="8"/>
+    <rect x="1030" y="140" width="140" height="345" rx="8"/>
+  </g>
+  <g fill="none" stroke-width="26">
+    <circle cx="930" cy="310" r="80" stroke="#ff7a59"/><circle cx="930" cy="310" r="48" stroke="#6bc5ff"/>
+  </g>
+  <path d="M900 220 L960 220 L990 250 L870 250Z" fill="#ffc46b" opacity=".6"/>
+  <g fill="#a9b0cc" font-size="12">
+    <text x="72" y="165">Hero 3D + "Tu plan de hoy (30 min)"</text><text x="72" y="185">Progreso global (barra)</text>
+    <text x="68" y="265">Piano</text><text x="183" y="265">Guitarra</text><text x="298" y="265">Canto/Oído</text>
+    <text x="68" y="285">Niveles 1–6</text><text x="68" y="300">☐ hitos</text>
+    <text x="458" y="160">Índice</text><text x="458" y="176">15 lecciones</text>
+    <text x="575" y="160">Lección: texto corto +</text><text x="575" y="176">▶ ejemplos que suenan +</text><text x="575" y="192">mini piano + pregunta</text>
+    <text x="840" y="430">Ventana fija I IV V / ii iii vi vii°</text><text x="840" y="446">Arrastrar = girar · clic = elegir</text>
+    <text x="1038" y="160">Panel tonalidad</text><text x="1038" y="176">armadura, escala</text><text x="1038" y="192">7 acordes ▶</text><text x="1038" y="208">progresiones ▶</text><text x="1038" y="224">transportador</text><text x="1038" y="240">¿mayor/menor?</text>
+    <text x="1240" y="160">Canvas WebGL: piano 3D</text><text x="1240" y="176">teclas bajan, color de nota</text><text x="1240" y="375">Controles: octava, sustain,</text><text x="1240" y="391">resaltar escala/acorde, MIDI</text><text x="1240" y="407">"Estás tocando: Am7"</text>
+    <text x="72" y="612">Mástil 15 trastes (clic suena)</text><text x="72" y="628">Modo: notas / escala / acorde</text>
+    <text x="68" y="735">Acordes (diagramas)</text><text x="238" y="735">Rasgueos ↓↑ + tempo</text>
+    <text x="458" y="612">Metrónomo 2/4 3/4 4/4 6/8</text><text x="458" y="745">Figuras + juego de pulso</text>
+    <text x="848" y="615">Pestañas de ejercicio + puntaje</text><text x="848" y="690">▶ Escuchar · opciones grandes</text><text x="848" y="840">Feedback + explicación</text>
+    <text x="1240" y="610">Afinador: nota, aguja de cents,</text><text x="1240" y="626">trazo de la voz en el tiempo</text><text x="1240" y="795">Rango · calentamientos · técnica</text>
+    <text x="1240" y="811">Estados: sin permiso / silencio</text>
+  </g>
+</svg>
