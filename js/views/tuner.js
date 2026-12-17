@@ -10,6 +10,8 @@ import * as T from '../core/theory.js';
 export function tunerWidget({ targets = null, onPitch, trail = true } = {}) {
   let mic = null, raf = 0, buf = null;
   let smooth = null;
+  let floor = 0.002; // nivel de ruido de fondo estimado
+  const level = h('div.progress', { title: 'Nivel del micrófono', style: { marginTop: '10px' } }, h('i', { style: { width: '0%' } }));
   const history = [];
   const noteEl = h('div.tuner-note', '—');
   const centsEl = h('div.tuner-cents', 'Activa el micrófono y canta o toca una nota');
@@ -45,7 +47,10 @@ export function tunerWidget({ targets = null, onPitch, trail = true } = {}) {
   }
   function loop() {
     mic.analyser.getFloatTimeDomainData(buf);
-    const p = detectPitch(buf, mic.sampleRate);
+    let rms = 0; for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i]; rms = Math.sqrt(rms / buf.length);
+    floor = rms < floor ? floor * 0.9 + rms * 0.1 : floor * 0.999 + rms * 0.001;
+    level.firstChild.style.width = Math.min(100, Math.sqrt(rms / 0.08) * 100) + '%';
+    const p = detectPitch(buf, mic.sampleRate, { threshold: Math.max(0.0015, floor * 2.2) });
     let info = null;
     if (p) {
       const exact = T.freqToMidi(p.freq);
@@ -60,7 +65,7 @@ export function tunerWidget({ targets = null, onPitch, trail = true } = {}) {
       needle.style.transform = `rotate(${Math.max(-60, Math.min(60, cents * 1.2))}deg)`;
     } else {
       smooth = null;
-      centsEl.textContent = 'Escuchando…';
+      centsEl.textContent = rms < 0.002 ? 'Escuchando… (no te oigo: acércate al micrófono o sube su volumen)' : 'Escuchando…';
     }
     history.push(info ? info.exact : null);
     if (history.length > 300) history.shift();
@@ -94,7 +99,7 @@ export function tunerWidget({ targets = null, onPitch, trail = true } = {}) {
   }
 
   const el = h('div',
-    h('div.tuner', h('div.card', noteEl, centsEl, h('div.row', { style: { justifyContent: 'center', marginTop: '10px' } }, btn)), h('div.card.needle-wrap', gauge)),
+    h('div.tuner', h('div.card', noteEl, centsEl, h('div.row', { style: { justifyContent: 'center', marginTop: '10px' } }, btn), level), h('div.card.needle-wrap', gauge)),
     trail ? h('div', { style: { marginTop: '14px' } }, canvas) : null, privacy);
-  return { el, stop, setGuide(m) { guide = m; }, get active() { return !!mic; } };
+  return { el, stop, start: () => (mic ? null : toggle()), setGuide(m) { guide = m; }, get active() { return !!mic; }, get analyser() { return mic?.analyser; }, get sampleRate() { return mic?.sampleRate; } };
 }

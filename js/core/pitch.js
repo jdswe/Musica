@@ -5,7 +5,7 @@
  * @param {number} sr frecuencia de muestreo
  * @returns {{freq:number, clarity:number, rms:number}|null}
  */
-export function detectPitch(buf, sr, { minFreq = 60, maxFreq = 1100, threshold = 0.01 } = {}) {
+export function detectPitch(buf, sr, { minFreq = 72, maxFreq = 1100, threshold = 0.0025, minClarity = 0.8 } = {}) {
   const n = buf.length;
   let rms = 0;
   for (let i = 0; i < n; i++) rms += buf[i] * buf[i];
@@ -32,7 +32,7 @@ export function detectPitch(buf, sr, { minFreq = 60, maxFreq = 1100, threshold =
   const max = Math.max(...peaks.map((p) => p[1]));
   const chosen = peaks.find((p) => p[1] >= 0.9 * max);
   const [lag, clarity] = chosen;
-  if (clarity < 0.5) return null;
+  if (clarity < minClarity) return null;
   // interpolación parabólica
   const a = nsdf[lag - 1], b = nsdf[lag], c = nsdf[lag + 1];
   const den = a - 2 * b + c;

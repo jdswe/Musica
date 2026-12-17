@@ -20,3 +20,8 @@ Causa del defecto: el algoritmo Karplus-Strong redondeaba la longitud de la cuer
 ## Pendiente de verificar
 - Micrófono (afinador, rango, repite la nota) con voz real: requiere permiso del usuario en su navegador.
 - Safari/iOS y teclados MIDI físicos.
+
+## Iteración 2 (2026-12-17)
+- **Afinador con micrófono real (Brave, localhost):** con el umbral fijo de RMS 0,01 no se detectaba nada (la voz llegaba a 0,003–0,015). Con umbral adaptativo, AGC y claridad ≥ 0,8 se detectaron 24 de 60 lecturas, con Mi4 a 0–8 cents. Se filtró el zumbido eléctrico de 60 Hz con un pasa-altos de 68 Hz y una frecuencia mínima de 72 Hz. Este filtro está pendiente de volver a probarse con el micrófono del usuario.
+- **Astrolabio 3D (rueda):** carga sin errores de consola. Tocar el segmento Sol lo selecciona como "Sol mayor"; tocar el anillo interior cambia a menor (Si menor); arrastrar el disco lo gira y lo encaja. Si no hay WebGL, se usa la rueda SVG.
+- **Perfil vocal:** nueva prueba unitaria `perfil vocal orientativo` (barítono, tenor, soprano ligera y detección del quiebre). `node --test tests/`: 10/10.

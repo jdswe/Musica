@@ -4,6 +4,7 @@ import * as T from '../core/theory.js';
 import { audio, piano, melody, now, tone, at } from '../core/audio.js';
 import { get, update } from '../core/store.js';
 import { tunerWidget } from './tuner.js';
+import { profileSection } from './vocalprofile.js';
 
 export function mount(root) {
   root.append(h('h1', 'Canto'), h('p.lead', 'Cantar afinado es escuchar + ajustar. Aquí ves tu voz en tiempo real, descubres tu rango, calientas como los profesionales y aprendes la técnica paso a paso.'),
@@ -13,7 +14,7 @@ export function mount(root) {
   const sections = [
     { label: '🎤 Afinador de voz', render: tunerSection },
     { label: '🎯 Repite la nota', render: matchSection },
-    { label: '📏 Mi rango vocal', render: rangeSection },
+    { label: '🎭 Mi tipo de voz', render: profileSection },
     { label: '🔥 Calentamientos', render: warmupSection },
     { label: '📚 Técnica', render: techniqueSection },
   ];
@@ -63,57 +64,12 @@ function matchSection(setUn) {
   };
   setUn(() => t.stop());
   return h('section.panel', h('h2', 'Repite la nota'),
-    h('p.muted', range ? `Usando tu rango guardado: ${nn(lo % 12)}${Math.floor(lo / 12) - 1} a ${nn(hi % 12)}${Math.floor(hi / 12) - 1}.` : 'Consejo: mide primero tu rango en "Mi rango vocal" para que las notas te queden cómodas.'),
+    h('p.muted', range ? `Usando tu rango guardado: ${nn(lo % 12)}${Math.floor(lo / 12) - 1} a ${nn(hi % 12)}${Math.floor(hi / 12) - 1}.` : 'Consejo: mide primero tu voz en "Mi tipo de voz" para que las notas te queden cómodas.'),
     h('div.row', { style: { justifyContent: 'center' } },
       h('button.btn.primary.big', { on: { click: newNote } }, '🎵 Nueva nota'),
       h('button.btn', { on: { click: () => { if (target) { audio(); piano(target, { dur: 1.6 }); } } } }, '🔁 Repetir'),
       h('button.btn', { on: { click: () => { if (target) { audio(); tone(target, { dur: 2 }); } } } }, '〰 Tono puro')),
     status, msg, bar, h('div', { style: { marginTop: '14px' } }, t.el));
-}
-
-function rangeSection(setUn) {
-  let low = null, high = null, phase = null, buf = [];
-  const out = h('div');
-  const info = h('p', { style: { textAlign: 'center' } });
-  const t = tunerWidget({
-    trail: true,
-    onPitch(p) {
-      if (!phase || !p) return;
-      buf.push(p.exact);
-      if (buf.length > 40) buf.shift();
-      // valor estable: mediana de las últimas lecturas
-      if (buf.length >= 25) {
-        const s = [...buf].sort((a, b) => a - b); const med = Math.round(s[Math.floor(s.length / 2)]);
-        if (phase === 'low') low = low == null ? med : Math.min(low, med);
-        if (phase === 'high') high = high == null ? med : Math.max(high, med);
-        paint();
-      }
-    },
-  });
-  const paint = () => {
-    const name = (m) => (m == null ? '—' : nn(m % 12) + (Math.floor(m / 12) - 1));
-    info.textContent = `Nota más grave: ${name(low)} · Nota más aguda: ${name(high)}`;
-    if (low != null && high != null && high - low >= 5) {
-      const v = T.classifyVoice(low, high);
-      out.replaceChildren(h('div.card', h('h3', `Tu rango: ${name(low)} – ${name(high)} (${high - low} semitonos)`),
-        h('p', 'Clasificación aproximada: ', h('b', { style: { color: 'var(--amber)' } }, v.name),
-          ` (rango típico ${name(v.low)}–${name(v.high)}).`),
-        h('p.small.muted', 'Es orientativo: el tipo de voz real depende también del timbre y de dónde tu voz suena más cómoda (tesitura). Con entrenamiento el rango crece 3–6 semitonos.'),
-        h('button.btn.primary', { on: { click: () => { update((s) => { s.vocalRange = { low, high }; }); toast('Rango guardado ✔', 'ok'); } } }, '💾 Guardar mi rango')));
-    }
-  };
-  const go = (p) => { phase = p; buf = []; info.textContent = p === 'low' ? 'Canta "uuu" bajando lo más grave que puedas SIN forzar…' : 'Canta "iii" o haz una sirena subiendo lo más agudo cómodo (puede ser en falsete)…'; };
-  setUn(() => t.stop());
-  const saved = get().vocalRange;
-  const types = h('table.t', h('thead', h('tr', h('th', 'Tipo'), h('th', 'Rango típico'))), h('tbody', T.VOICE_TYPES.map((v) => h('tr', h('td', v.name), h('td', `${nn(v.low % 12)}${Math.floor(v.low / 12) - 1} – ${nn(v.high % 12)}${Math.floor(v.high / 12) - 1}`)))));
-  return h('div', h('section.panel', h('h2', 'Descubre tu rango'),
-    h('p.muted', '1) Activa el micrófono. 2) Pulsa "Grave" y canta tu nota más baja cómoda. 3) Pulsa "Agudo" y sube. Mantén cada nota 1–2 segundos.'),
-    saved ? h('p', `Rango guardado: ${nn(saved.low % 12)}${Math.floor(saved.low / 12) - 1} – ${nn(saved.high % 12)}${Math.floor(saved.high / 12) - 1}`) : null,
-    h('div.row', { style: { justifyContent: 'center' } },
-      h('button.btn', { on: { click: () => go('low') } }, '⬇ Medir grave'), h('button.btn', { on: { click: () => go('high') } }, '⬆ Medir agudo'),
-      h('button.btn.ghost', { on: { click: () => { low = high = null; phase = null; paint(); out.replaceChildren(); } } }, 'Reiniciar')),
-    info, out, h('div', { style: { marginTop: '12px' } }, t.el)),
-  h('section.panel', h('h2', 'Tipos de voz'), types));
 }
 
 const WARMUPS = [
@@ -166,7 +122,7 @@ function warmupSection(setUn) {
   }
   return h('div',
     h('section.panel', h('h2', 'Rutina de calentamiento (10 min)'),
-      h('p.muted', range ? 'Los ejercicios se ajustan a tu rango guardado.' : 'Tip: guarda tu rango en "Mi rango vocal" para que los ejercicios se ajusten a tu voz.'),
+      h('p.muted', range ? 'Los ejercicios se ajustan a tu rango guardado.' : 'Tip: guarda tu perfil en "Mi tipo de voz" para que los ejercicios se ajusten a tu voz.'),
       circle, curEl,
       h('div.row', { style: { justifyContent: 'center' } }, h('button.btn', { on: { click: stopAll } }, '⏹ Detener'))),
     h('div.grid.g3', WARMUPS.map((w) => h('div.card', h('h3', w.name), h('p.small', w.desc), h('button.btn.primary', { on: { click: () => run(w) } }, '▶ Empezar')))));

@@ -3,7 +3,9 @@ import { h, svg, nn, chordLabel, toast } from '../core/ui.js';
 import * as T from '../core/theory.js';
 import { audio, chord as playChord, now, melody, at, strum } from '../core/audio.js';
 import { miniPiano, noteDots } from './components.js';
+import { createAstrolabe } from './astrolabe.js';
 
+const THREE_COLOR = (hex) => parseInt(hex.slice(1), 16);
 const CX = 300, CY = 300;
 const R = { out: 292, mid: 196, inn: 112, hub: 62 };
 const STEP = 30;
@@ -134,7 +136,11 @@ export function mount(root) {
     s.setAttribute('aria-activedescendant', '');
     s.setAttribute('aria-label', `Tonalidad seleccionada: ${T.keyName(tonic(), mode, 'latin')}. Flechas para girar.`);
     drawWindow(); renderPanel();
+    astro?.setIndex(idx, animate);
+    astro?.setHub(hubLabel(), mode);
+    paintReadout();
   }
+  const hubLabel = () => nn(tonic(), { flats: T.keyUsesFlats(tonic(), mode) });
 
   // Arrastrar para girar
   let drag = null;
@@ -187,6 +193,7 @@ export function mount(root) {
     mode = m;
     modeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
     select(k);
+    astro?.setMode(mode, hubLabel());
   }
 
   // ---------- Panel lateral ----------
@@ -206,6 +213,8 @@ export function mount(root) {
     if (instrument === 'guitar') strum([midis[0] - 12, ...midis], { vel: 0.8 });
     else playChord([midis[0] - 12, ...midis], { dur: 1.5, vel: 0.65 });
     mini.highlight(midis.map((m) => T.mod(m)));
+    const fam = T.chordFamily(c.quality);
+    astro?.pulse(T.CIRCLE.indexOf(fam === 'major' ? c.root : T.mod(c.root + 3)), fam === 'major' ? 'major' : 'minor', THREE_COLOR(T.noteColor(c.root)));
     btn?.classList.add('playing'); setTimeout(() => btn?.classList.remove('playing'), 600);
   }
 
@@ -269,19 +278,56 @@ export function mount(root) {
   const tempoOut = h('span', '90 bpm');
   tempo.addEventListener('input', () => { tempoOut.textContent = tempo.value + ' bpm'; });
 
+  // ---------- Escenario del astrolabio ----------
+  const readKey = h('h2.astro-key');
+  const readSig = h('p.astro-sig');
+  const readChords = h('p.astro-chords');
+  function paintReadout() {
+    const t = tonic(), sig = T.keySignature(t, mode);
+    readKey.textContent = T.keyName(t, mode, nn(0) === 'Do' ? 'latin' : 'english');
+    readSig.textContent = sig.count === 0 ? 'Sin sostenidos ni bemoles' : `${sig.count} ${sig.type === 'sharp' ? (sig.count === 1 ? 'sostenido' : 'sostenidos') : (sig.count === 1 ? 'bemol' : 'bemoles')}: ${sig.notes.map(chordLabel).join(' ')}`;
+    readChords.textContent = T.diatonicChords(t, mode).map((c) => chordLabel(c.name).replace('dim', '°')).join('   ');
+  }
+  const astroHost = h('div.astro-canvas');
+  const stage = h('section.astro-stage', astroHost,
+    h('div.astro-readout', readKey, readSig, readChords),
+    h('p.astro-hint', 'Arrastra el disco para girarlo o toca un color para escucharlo. El anillo interior son las tonalidades menores.'));
+  const svgFallback = h('div.wheel-stage', h('div.wheel-3d', s));
+  let astro = null;
+
   root.append(
     h('h1', 'Rueda de tonalidades'),
-    h('p.lead', 'Gira la rueda (arrástrala o usa las flechas) o toca cualquier color. La ventana te muestra los acordes que "pertenecen" a esa tonalidad: casi todas las canciones usan solo esos. El color de cada nota es el mismo en el piano, la guitarra y el afinador.'),
+    stage,
     h('div.wheel-wrap',
-      h('div', h('div.wheel-stage', h('div.wheel-3d', s)),
-        h('div.tip', h('b', 'Cómo leerla: '), 'cada paso hacia la derecha sube una QUINTA (Do→Sol→Re…) y añade un ♯; hacia la izquierda añade un ♭. Vecinos en la rueda = tonalidades "primas" que comparten casi todas sus notas.')),
+      h('div', svgFallback,
+        h('div.tip', h('b', 'Cómo leerla: '), 'cada paso en sentido horario sube una quinta (Do → Sol → Re…) y añade un ♯; en sentido contrario añade un ♭. Las tonalidades vecinas comparten casi todas sus notas. La ventana de cristal deja ver solo los 7 acordes que pertenecen a la tonalidad: casi todas las canciones usan solo esos.')),
       h('section.panel', panel)),
     majorMinorCard(),
     transposerCard(),
   );
   select(0, false);
 
-  return { unmount() { timers.forEach(clearTimeout); mini.destroy(); } };
+  let dead = false;
+  try {
+    createAstrolabe(astroHost, {
+      onPick(k, ring) {
+        audio();
+        if (ring === 'current') { previewTonic(); return; }
+        if (ring === 'minor' && mode === 'major') setMode('minor', k);
+        else if (ring === 'major' && mode === 'minor') setMode('major', k);
+        else select(k);
+        previewTonic();
+      },
+      onTurn(k) { idx = k; select(k); audio(); previewTonic(); },
+      onToggleMode() { setMode(mode === 'major' ? 'minor' : 'major'); },
+    }).then((a) => {
+      if (dead) { a.destroy(); return; }
+      astro = a; svgFallback.hidden = true;
+      astro.setMode(mode, hubLabel()); astro.setIndex(idx, true);
+    }).catch(() => { stage.hidden = true; });
+  } catch { stage.hidden = true; }
+
+  return { unmount() { dead = true; timers.forEach(clearTimeout); mini.destroy(); astro?.destroy(); } };
 }
 
 // ---------- ¿Mayor o menor? ----------

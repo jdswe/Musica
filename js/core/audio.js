@@ -241,6 +241,17 @@ export function click({ when, accent = false, vel = 1, sound = 'click' } = {}) {
   o.connect(g); out(g, 0.05); o.start(t); o.stop(t + 0.06);
 }
 
+/** Tic mecánico (trinquete) para el astrolabio. */
+let lastTick = 0;
+export function tick(vel = 0.12) {
+  if (!ctx || ctx.state !== 'running') return;
+  const t = ctx.currentTime; if (t - lastTick < 0.025) return; lastTick = t;
+  const n = ctx.createBufferSource(); n.buffer = noise();
+  const hp = ctx.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 3200 + Math.random() * 600; hp.Q.value = 3;
+  const g = ctx.createGain(); g.gain.setValueAtTime(vel, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.018);
+  n.connect(hp); hp.connect(g); out(g, 0.15); n.start(t, Math.random() * 0.5); n.stop(t + 0.03);
+}
+
 /** Tono puro (para comparar con la voz). */
 export function tone(midi, { when, dur = 1.5, vel = 0.25 } = {}) {
   audio();
@@ -286,9 +297,11 @@ export function at(time, fn) {
 /** Micrófono → AnalyserNode. El audio nunca se graba ni se envía. */
 export async function microphone() {
   audio();
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
   const src = ctx.createMediaStreamSource(stream);
   const an = ctx.createAnalyser(); an.fftSize = 2048;
-  src.connect(an);
+  // Quita el zumbido eléctrico (60 Hz en Colombia/América, 50 Hz en Europa) y ruidos graves.
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 68; hp.Q.value = 0.9;
+  src.connect(hp); hp.connect(an);
   return { analyser: an, sampleRate: ctx.sampleRate, stop() { stream.getTracks().forEach((t) => t.stop()); src.disconnect(); } };
 }

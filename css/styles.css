@@ -1,3 +1,4 @@
+@font-face { font-family: "Cinzel"; src: url("../vendor/fonts/cinzel-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 :root {
   --bg: #0b0f1e; --bg2: #121833; --panel: rgba(22, 28, 58, .78); --line: #2c3563;
   --ink: #f5ecd9; --muted: #a9b0cc; --amber: #ffc46b; --amber2: #ff9e3d; --rose: #ff5c8a;
@@ -177,7 +178,7 @@ table.t th { color: var(--amber); font-weight: 600; }
 .tuner { display: grid; grid-template-columns: 1fr 1.4fr; gap: 18px; align-items: stretch; }
 .tuner-note { font-family: var(--display); font-size: clamp(3rem, 9vw, 6.4rem); font-weight: 800; text-align: center; line-height: 1; transition: color .2s; }
 .tuner-cents { text-align: center; color: var(--muted); }
-.needle-wrap svg { width: 100%; height: auto; }
+.needle-wrap svg { width: 100%; max-width: 380px; height: auto; display: block; margin: 0 auto; }
 .trail { width: 100%; height: 280px; border-radius: 14px; background: #0a0e22; border: 1px solid var(--line); display: block; }
 .breath { width: 180px; height: 180px; border-radius: 50%; margin: 20px auto; display: grid; place-items: center; font-weight: 800; font-size: 1.2rem;
   background: radial-gradient(circle, rgba(107,197,255,.5), rgba(107,197,255,.05)); border: 2px solid var(--blue); transition: transform linear; }
@@ -205,3 +206,32 @@ table.t th { color: var(--amber); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* ---------- Astrolabio ---------- */
+.astro-stage { position: relative; height: min(78vh, 780px); min-height: 440px; margin: 0 -20px 28px; border-radius: 28px; overflow: hidden;
+  background:
+    radial-gradient(ellipse 55% 45% at 50% 58%, rgba(255, 214, 150, .16), transparent 70%),
+    radial-gradient(ellipse 120% 90% at 50% 0%, #232a6b 0%, #161a44 45%, #0e1130 100%);
+  box-shadow: inset 0 0 0 1px rgba(201,162,75,.25), 0 40px 80px rgba(0,0,0,.45); }
+.astro-canvas { position: absolute; inset: 0; }
+.astro-canvas canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.astro-canvas canvas:focus-visible { outline: 3px solid #c9a24b; outline-offset: -6px; border-radius: 28px; }
+.astro-readout { position: absolute; left: 32px; bottom: 28px; max-width: 46ch; pointer-events: none; }
+.astro-key { font-family: "Cinzel", var(--display); font-size: clamp(2rem, 4.6vw, 3.6rem); color: #f1d48f; margin: 0; letter-spacing: .02em;
+  text-shadow: 0 2px 0 #5a3d10, 0 10px 40px rgba(0,0,0,.6); }
+.astro-sig { color: #cfc6ea; margin: .2em 0 0; }
+.astro-chords { font-family: "Cinzel", var(--display); color: #e9dcc0; margin: .5em 0 0; word-spacing: .3em; }
+.astro-hint { position: absolute; right: 28px; top: 22px; margin: 0; max-width: 30ch; text-align: right; color: #9aa2d0; font-size: .88rem; pointer-events: none; }
+@media (max-width: 700px) {
+  .astro-stage { height: 92vw; min-height: 380px; margin: 0 -12px 20px; border-radius: 20px; }
+  .astro-readout { left: 16px; bottom: 14px; }
+  .astro-chords, .astro-hint { display: none; }
+}
+
+/* ---------- Perfil vocal ---------- */
+.vp-steps { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.vp-step { transition: box-shadow .2s, border-color .2s; }
+.vp-step.vp-active { border-color: var(--rose); box-shadow: 0 0 0 2px var(--rose), 0 0 30px rgba(255,92,138,.25); }
+.vp-chart { width: 100%; min-width: 620px; height: auto; display: block; }
+.vp-result { border-left: 4px solid var(--rose); padding: 6px 0 6px 18px; margin-top: 10px; }
+.vp-type { font-family: "Cinzel", var(--display); font-size: clamp(1.6rem, 3.6vw, 2.6rem); color: #ffd0dd; margin: .2em 0; }

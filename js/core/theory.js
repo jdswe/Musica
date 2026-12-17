@@ -318,3 +318,69 @@ export function classifyVoice(low, high) {
   }
   return best;
 }
+
+// ---------- Perfil vocal (orientativo) ----------
+// Valores aproximados de la pedagogía vocal clásica: rango típico, centro de tesitura y segundo passaggio (nota MIDI).
+export const VOICE_PROFILES = [
+  { id: 'bajo', name: 'Bajo', low: 40, high: 64, center: 50, pass: 60,
+    subtypes: [{ id: 'cantante', name: 'Bajo cantante', desc: 'Voz grave pero ágil y cantabile; frecuente en ópera italiana.' }, { id: 'profundo', name: 'Bajo profundo', desc: 'La voz más grave y oscura; llega cómoda a Re2 o más abajo.' }] },
+  { id: 'baritono', name: 'Barítono', low: 43, high: 67, center: 53, pass: 64,
+    subtypes: [{ id: 'lirico', name: 'Barítono lírico', desc: 'Timbre claro y flexible, agudos fáciles hacia Fa4–Sol4.' }, { id: 'dramatico', name: 'Barítono dramático', desc: 'Timbre oscuro y potente, con cuerpo en la zona media-grave.' }, { id: 'bajobaritono', name: 'Bajo-barítono', desc: 'Entre barítono y bajo: graves sólidos hasta Fa2 y agudos de barítono.' }] },
+  { id: 'tenor', name: 'Tenor', low: 48, high: 72, center: 58, pass: 67,
+    subtypes: [{ id: 'ligero', name: 'Tenor ligero', desc: 'Voz brillante, ágil y aguda; agudos muy fáciles (Do5 y más).' }, { id: 'lirico', name: 'Tenor lírico', desc: 'Timbre cálido y redondo; el más común en baladas y ópera romántica.' }, { id: 'spinto', name: 'Tenor spinto', desc: 'Lírico con más peso y potencia en los momentos dramáticos.' }, { id: 'dramatico', name: 'Tenor dramático', desc: 'Voz grande y oscura, con mucho cuerpo; agudos potentes pero menos ligeros.' }] },
+  { id: 'contralto', name: 'Contralto', low: 53, high: 77, center: 63, pass: 74,
+    subtypes: [{ id: 'contralto', name: 'Contralto', desc: 'La voz femenina más grave, oscura y profunda.' }] },
+  { id: 'mezzo', name: 'Mezzosoprano', low: 57, high: 81, center: 66, pass: 76,
+    subtypes: [{ id: 'lirica', name: 'Mezzosoprano lírica', desc: 'Timbre cálido y flexible, con agudos cómodos hasta La5.' }, { id: 'dramatica', name: 'Mezzosoprano dramática', desc: 'Voz rica y potente, con graves de pecho fuertes.' }] },
+  { id: 'soprano', name: 'Soprano', low: 60, high: 84, center: 70, pass: 78,
+    subtypes: [{ id: 'ligera', name: 'Soprano ligera (de coloratura)', desc: 'Muy aguda, brillante y ágil; sobreagudos por encima de Do6.' }, { id: 'lirica', name: 'Soprano lírica', desc: 'Timbre redondo y cálido; la soprano más común.' }, { id: 'spinto', name: 'Soprano spinto', desc: 'Lírica con más potencia y dramatismo.' }, { id: 'dramatica', name: 'Soprano dramática', desc: 'Voz grande y oscura que se impone sobre la orquesta.' }] },
+];
+
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+
+/**
+ * Clasificación orientativa. Entradas en MIDI; brightness 0 (oscuro) … 1 (brillante) o null.
+ * @returns {{type, subtype, ranking, weight, confidence:'baja'|'media'|'alta', reasons:string[]}}
+ */
+export function classifyVoiceProfile({ low, high, tessLow = null, tessHigh = null, passaggio = null, brightness = null }) {
+  const center = tessLow != null && tessHigh != null ? (tessLow + tessHigh) / 2 : (low + high) / 2 - 1;
+  const ranking = VOICE_PROFILES.map((v) => {
+    const overlap = Math.max(0, Math.min(high, v.high) - Math.max(low, v.low)) / Math.max(1, high - low);
+    let s = overlap * 2 - Math.abs(center - v.center) / 5;
+    if (passaggio != null) s -= Math.abs(passaggio - v.pass) / 4;
+    s -= Math.max(0, v.low - low - 3) / 6; // si bajas mucho más que el tipo, penaliza
+    return { v, s };
+  }).sort((a, b) => b.s - a.s);
+  const type = ranking[0].v;
+  const gap = ranking[0].s - ranking[1].s;
+  // peso vocal: timbre oscuro + tesitura baja dentro de tu rango = voz más "pesada"
+  const rel = clamp01((center - low) / Math.max(1, high - low) / 0.6);
+  const bright = brightness ?? 0.5;
+  const weight = 0.6 * (1 - bright) + 0.4 * (1 - rel);
+  let sub;
+  const S = type.subtypes;
+  if (type.id === 'bajo') sub = low <= 38 ? S[1] : S[0];
+  else if (type.id === 'baritono') sub = low <= 41 ? S[2] : weight < 0.55 ? S[0] : S[1];
+  else if (S.length === 1) sub = S[0];
+  else if (S.length === 2) sub = weight < 0.55 ? S[0] : S[1];
+  else {
+    const veryHigh = high >= type.high + 4;
+    sub = veryHigh || weight < 0.35 ? S[0] : weight < 0.55 ? S[1] : weight < 0.72 ? S[2] : S[3];
+  }
+  const reasons = [`Tu rango (${high - low} semitonos) encaja mejor con ${type.name.toLowerCase()}.`];
+  if (passaggio != null) reasons.push(`Tu zona de quiebre está cerca de la típica de ${type.name.toLowerCase()}.`);
+  if (brightness != null) reasons.push(bright > 0.6 ? 'Tu timbre suena brillante (más armónicos agudos).' : bright < 0.4 ? 'Tu timbre suena oscuro y con cuerpo.' : 'Tu timbre es equilibrado.');
+  const measured = [tessLow != null, passaggio != null, brightness != null].filter(Boolean).length;
+  const confidence = gap > 0.6 && measured >= 2 ? 'alta' : gap > 0.25 || measured >= 2 ? 'media' : 'baja';
+  return { type, subtype: sub, ranking: ranking.map((r) => ({ id: r.v.id, name: r.v.name, score: r.s })), weight, confidence, reasons };
+}
+
+/** Busca el quiebre (salto brusco hacia arriba) en una sirena ascendente. frames: [{t, m}] */
+export function findBreak(frames, minAbove) {
+  for (let i = 2; i < frames.length; i++) {
+    const a = frames[i - 2].m, b = frames[i - 1].m, c = frames[i].m;
+    const dt = frames[i].t - frames[i - 1].t;
+    if (b >= minAbove && c - b >= 1.6 && dt < 0.12 && b >= a - 0.3) return b;
+  }
+  return null;
+}

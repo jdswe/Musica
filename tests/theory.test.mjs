@@ -55,3 +55,13 @@ test('detección de tono con seno sintético', () => {
 test('clasificación vocal', () => {
   assert.equal(T.classifyVoice(48, 72).id, 'tenor');
 });
+test('perfil vocal orientativo', () => {
+  const r = T.classifyVoiceProfile({ low: 45, high: 66, tessLow: 50, tessHigh: 59, passaggio: 64, brightness: 0.45 });
+  assert.equal(r.type.id, 'baritono');
+  const t = T.classifyVoiceProfile({ low: 48, high: 74, tessLow: 55, tessHigh: 65, passaggio: 67, brightness: 0.7 });
+  assert.equal(t.type.id, 'tenor');
+  const s = T.classifyVoiceProfile({ low: 60, high: 89, tessLow: 67, tessHigh: 79, passaggio: 78, brightness: 0.8 });
+  assert.equal(s.type.id, 'soprano'); assert.equal(s.subtype.id, 'ligera');
+  const f = [50, 51, 52, 53, 54, 55, 56, 59, 60].map((m, i) => ({ t: i * 0.05, m }));
+  assert.equal(T.findBreak(f, 52), 56);
+});
