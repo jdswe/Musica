@@ -1,5 +1,5 @@
 // Ritmo: figuras, compases, metrónomo y juego de pulso.
-import { h, tabs } from '../core/ui.js';
+import { h, tabs, setLabel } from '../core/ui.js';
 import { audio, click, Scheduler, at, now, piano } from '../core/audio.js';
 import { update, get } from '../core/store.js';
 
@@ -53,8 +53,8 @@ function metronome(setUn) {
     if (s === 0) at(time, () => [...dots.children].forEach((d, i) => d.classList.toggle('on', i === beat)));
   }
   function toggle() {
-    if (sched.running) { sched.stop(); btn.textContent = '▶ Iniciar'; [...dots.children].forEach((d) => d.classList.remove('on')); return; }
-    audio(); sched.bpm = Number(bpm.value); sched.stepsPerBeat = sub; sched.start(); btn.textContent = '⏸ Parar';
+    if (sched.running) { sched.stop(); setLabel(btn, '▶ Iniciar'); [...dots.children].forEach((d) => d.classList.remove('on')); return; }
+    audio(); sched.bpm = Number(bpm.value); sched.stepsPerBeat = sub; sched.start(); setLabel(btn, '⏸ Parar');
   }
   bpm.addEventListener('input', () => { sched.bpm = Number(bpm.value); paint(); });
   let taps = [];

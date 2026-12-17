@@ -1,4 +1,4 @@
-# Escuela de Música 3D · Expediente AI CDL
+# Music · Expediente AI CDL
 
 Versión 1.0 · 2026-12-17 · Proyecto personal de aprendizaje (uso individual)
 

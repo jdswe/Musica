@@ -69,7 +69,7 @@ export function mount(root) {
           ' ', h('button.chip', { on: { click: () => { audio(); piano(60, { dur: 2.5 }); } } }, '▶ Do central (Do4)')))));
 
   root.append(
-    h('div.row', h('h1', { style: { margin: 0 } }, 'Piano 3D'), h('span.spacer'),
+    h('div.row', h('h1', { style: { margin: 0 } }, 'Piano'), h('span.spacer'),
       h('span.muted', 'Un piano real de 88 teclas (La0 a Do8, La4 = 440 Hz)')),
     stageEl, controls, guide());
 
@@ -87,7 +87,7 @@ export function mount(root) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   stageEl.prepend(renderer.domElement);
   renderer.domElement.setAttribute('aria-label', 'Piano 3D interactivo');
   renderer.domElement.setAttribute('role', 'img');
@@ -160,8 +160,8 @@ export function mount(root) {
   bed.position.set(0, -0.75, -1.2); bed.receiveShadow = true; scene.add(bed);
   const brand = (() => {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 128;
-    const x = c.getContext('2d'); x.fillStyle = '#d9b26a'; x.font = 'italic 64px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillText('Escuela de Música 3D', 512, 64);
+    const x = c.getContext('2d'); x.fillStyle = '#d2ad62'; x.font = '700 72px "Bricolage Grotesque", system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('Music', 512, 64);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const p = new THREE.Mesh(new THREE.PlaneGeometry(8, 1), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
     p.position.set(0, 2.0, -WL / 2 - 0.0); return p;
@@ -423,7 +423,7 @@ export function mount(root) {
   cleanups.push(() => {
     renderer.setAnimationLoop(null);
     held.forEach((v) => v.stop()); sustained.forEach((v) => v.stop());
-    renderer.dispose(); pmrem.dispose();
+    renderer.dispose(); pmrem.dispose(); renderer.forceContextLoss();
     scene.traverse((o) => { o.geometry?.dispose?.(); if (o.material) { o.material.map?.dispose?.(); o.material.dispose?.(); } });
   });
 
@@ -443,7 +443,7 @@ function guide() {
         h('div.card', h('h3', '1. Encuentra el Do'), h('p', 'Las teclas negras vienen en grupos de 2 y de 3. El Do (C) es siempre la tecla blanca justo a la IZQUIERDA del grupo de 2 negras. El Do del centro del piano real es Do4 (C4).')),
         h('div.card', h('h3', '2. Postura'), h('p', 'Siéntate a la altura en que los antebrazos queden paralelos al suelo. Muñecas sueltas, dedos curvos como si sostuvieras una naranja. Pulgar = dedo 1, meñique = dedo 5 (en ambas manos).')),
         h('div.card', h('h3', '3. Tono y semitono'), h('p', 'De una tecla a la siguiente (blanca o negra) hay un SEMITONO. Dos semitonos = un TONO. Mi–Fa y Si–Do son semitonos sin tecla negra en medio.')),
-        h('div.card', h('h3', '4. Sin piano en casa'), h('p', 'Practica aquí con el teclado del PC para memorizar escalas y acordes. Si consigues un teclado MIDI económico (61 teclas sensibles), conéctalo por USB y pulsa "Teclado MIDI": esta escuela lo reconoce.'))),
+        h('div.card', h('h3', '4. Sin piano en casa'), h('p', 'Practica aquí con el teclado del PC para memorizar escalas y acordes. Si consigues un teclado MIDI económico (61 teclas sensibles), conéctalo por USB y pulsa "Teclado MIDI": Music lo reconoce.'))),
     ] },
     { label: 'Escalas y digitación', render: () => [
       h('p.lead', 'Digitación estándar de escalas mayores (mano derecha subiendo / mano izquierda subiendo). El truco: el pulgar "pasa por debajo" para continuar.'),

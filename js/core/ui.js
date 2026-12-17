@@ -1,7 +1,10 @@
 // Utilidades DOM seguras: el texto siempre va por textContent.
 import { pcName, keyUsesFlats } from './theory.js';
 import { naming } from './store.js';
+import { iconize } from './icons.js';
+export { icon, setLabel } from './icons.js';
 
+let fieldSeq = 0;
 /** h('div.clase#id', {attrs, on:{click}}, ...hijos) */
 export function h(tag, props = {}, ...children) {
   if (props == null || typeof props !== 'object' || props instanceof Node || Array.isArray(props)) { children.unshift(props); props = {}; }
@@ -14,9 +17,19 @@ export function h(tag, props = {}, ...children) {
     else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
     else if (k === 'class') String(v).split(' ').filter(Boolean).forEach((c) => el.classList.add(c));
     else if (k === 'text') el.textContent = v;
+    else if (typeof v === 'string' && v.startsWith('var(')) el.style.setProperty(k === 'stop-color' ? 'stop-color' : k, v); // tokens de tema en SVG
     else el.setAttribute(k, v === true ? '' : v);
   }
-  for (const c of children.flat(Infinity)) if (c != null && c !== false) el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  for (const c of children.flat(Infinity)) {
+    if (c == null || c === false) continue;
+    if (c instanceof Node) { el.append(c); continue; }
+    const nodes = iconize(String(c));
+    if (nodes) el.append(...nodes); else el.append(document.createTextNode(String(c)));
+  }
+  // Botón que solo tiene un icono: necesita nombre accesible
+  if ((name === 'button' || el.getAttribute('role') === 'button') && !el.textContent.trim() && !el.hasAttribute('aria-label')) el.setAttribute('aria-label', 'Reproducir');
+  // Campos de formulario: el navegador pide id o name (autocompletado y avisos de DevTools)
+  if ((name === 'input' || name === 'select' || name === 'textarea') && !el.id && !el.name) el.name = 'f' + (++fieldSeq);
   return el;
 }
 

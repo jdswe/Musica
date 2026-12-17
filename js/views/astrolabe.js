@@ -9,13 +9,14 @@ const R_OUT = 5.3, R_MID = 3.3, R_IN = 1.62, R_HUB = 1.5;
 const STEP = Math.PI / 6;
 const TEX = 2048;
 const INK = '#2a1e10';
-const BRASS = '#c9a24b';
+const BRASS = '#bf9d5c';
+const FONT = '"Bricolage Grotesque", system-ui, sans-serif';
 
 let fontReady = null;
 function loadFont() {
   if (!fontReady) {
-    const f = new FontFace('Cinzel', 'url(vendor/fonts/cinzel-latin-700-normal.woff2)', { weight: '700' });
-    fontReady = f.load().then((ff) => { document.fonts.add(ff); }).catch(() => {});
+    // La fuente ya está declarada en CSS; la cargamos antes de pintar texturas de canvas.
+    fontReady = document.fonts.load(`700 100px ${FONT}`).catch(() => {});
   }
   return fontReady;
 }
@@ -66,7 +67,7 @@ function paintDial() {
     const a = k * STEP;
     const p = P(rad * S, a);
     x.save(); x.translate(C + p.x, C - p.y); x.rotate(a);
-    x.font = `700 ${size}px Cinzel, Georgia, serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = `700 ${size}px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillStyle = 'rgba(255,255,255,.35)'; x.fillText(txt, 0, 2.5); // luz en el borde inferior del surco
     x.fillStyle = INK; x.fillText(txt, 0, 0);
     x.restore();
@@ -111,7 +112,7 @@ function coinTexture(label, gold) {
   g.addColorStop(0, gold ? '#ffe7a8' : '#e9d4a0'); g.addColorStop(0.7, gold ? '#d6a943' : '#b8934a'); g.addColorStop(1, '#6f5020');
   x.fillStyle = g; x.beginPath(); x.arc(128, 128, 128, 0, Math.PI * 2); x.fill();
   x.strokeStyle = 'rgba(42,30,16,.6)'; x.lineWidth = 6; x.beginPath(); x.arc(128, 128, 112, 0, Math.PI * 2); x.stroke();
-  x.font = `700 ${label.length > 3 ? 92 : label.length > 2 ? 104 : 128}px Cinzel, Georgia, serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = `700 ${label.length > 3 ? 92 : label.length > 2 ? 104 : 128}px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.fillStyle = 'rgba(255,255,255,.45)'; x.fillText(label, 128, 140);
   x.fillStyle = INK; x.fillText(label, 128, 136);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
@@ -127,7 +128,7 @@ export async function createAstrolabe(host, cb) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const cv = renderer.domElement;
   cv.tabIndex = 0; cv.setAttribute('role', 'slider'); cv.setAttribute('aria-label', 'Astrolabio de tonalidades. Flechas para girar, Enter para escuchar, M para mayor o menor.');
   host.append(cv);
@@ -141,11 +142,11 @@ export async function createAstrolabe(host, cb) {
   const key = new THREE.SpotLight(0xffe2b0, 320, 40, 0.55, 0.55, 1.5);
   key.position.set(-4, 14, 6); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004;
   scene.add(key, key.target);
-  const rim = new THREE.PointLight(0x7f8cff, 50, 30); rim.position.set(7, 3, -7); scene.add(rim);
-  scene.add(new THREE.HemisphereLight(0x9aa4ff, 0x20140a, 0.35));
+  const rim = new THREE.PointLight(0x9fd6c9, 40, 30); rim.position.set(7, 3, -7); scene.add(rim);
+  scene.add(new THREE.HemisphereLight(0xc9d4e0, 0x1a140c, 0.3));
 
-  const brass = new THREE.MeshStandardMaterial({ color: 0xc9a24b, metalness: 1, roughness: 0.32 });
-  const darkBrass = new THREE.MeshStandardMaterial({ color: 0x7a5a22, metalness: 1, roughness: 0.45 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xbf9d5c, metalness: 1, roughness: 0.36 });
+  const darkBrass = new THREE.MeshStandardMaterial({ color: 0x6e5630, metalness: 1, roughness: 0.5 });
 
   // Base (fija)
   const base = new THREE.Mesh(new THREE.CylinderGeometry(6.35, 6.5, 0.36, 160), darkBrass);
@@ -234,13 +235,11 @@ export async function createAstrolabe(host, cb) {
   hub.position.y = 0.42; hub.castShadow = true; hub.rotation.y = Math.PI / 2; scene.add(hub);
   function paintHub(text, sub) {
     const x = hubCanvas.getContext('2d');
-    const g = x.createRadialGradient(220, 200, 20, 256, 256, 256);
-    g.addColorStop(0, '#3a2c66'); g.addColorStop(1, '#151838');
-    x.fillStyle = g; x.fillRect(0, 0, 512, 512);
+    x.fillStyle = '#16171c'; x.fillRect(0, 0, 512, 512);
     x.strokeStyle = BRASS; x.lineWidth = 10; x.beginPath(); x.arc(256, 256, 236, 0, Math.PI * 2); x.stroke();
     x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.font = `700 ${text.length > 4 ? 110 : 150}px Cinzel, Georgia, serif`; x.fillStyle = '#ffd98a'; x.fillText(text, 256, 236);
-    x.font = '700 52px Cinzel, Georgia, serif'; x.fillStyle = '#c9b6ff'; x.fillText(sub, 256, 360);
+    x.font = `700 ${text.length > 4 ? 110 : 150}px ${FONT}`; x.fillStyle = '#edeae4'; x.fillText(text, 256, 236);
+    x.font = `600 52px ${FONT}`; x.fillStyle = '#a3a1a9'; x.fillText(sub, 256, 360);
     hubTex.needsUpdate = true;
   }
 
@@ -369,7 +368,7 @@ export async function createAstrolabe(host, cb) {
     destroy() {
       raf = false; renderer.setAnimationLoop(null); ro.disconnect();
       scene.traverse((o) => { o.geometry?.dispose?.(); const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; ms.forEach((m) => { m.map?.dispose?.(); m.dispose?.(); }); });
-      renderer.dispose(); pmrem.dispose();
+      renderer.dispose(); pmrem.dispose(); renderer.forceContextLoss();
     },
   };
 }

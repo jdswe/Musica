@@ -1,4 +1,4 @@
-# 🎵 Escuela de Música 3D
+# Music
 
 Aprende música desde cero: **piano 3D de 88 teclas**, **guitarra acústica**, **canto**, **oído** y **teoría**, todo con sonido real e interactivo en el navegador.
 
@@ -6,11 +6,11 @@ Aprende música desde cero: **piano 3D de 88 teclas**, **guitarra acústica**, *
 
 ## Qué incluye
 - **Piano 3D**: tócalo con el teclado del PC (portátil o externo), ratón, pantalla táctil o un teclado MIDI. Pedal de sustain, 88 teclas, detector de acordes y resaltado de escalas/acordes.
-- **Rueda de tonalidades**: círculo de quintas que gira, con grados I–vii°, armaduras, relativas, progresiones famosas que suenan, explicación de mayor vs menor y **transportador de canciones** con sugerencia de cejilla.
+- **Tonalidades**: astrolabio 3D del círculo de quintas que gira, con grados I–vii°, armaduras, relativas, progresiones famosas que suenan, explicación de mayor vs menor y **transportador de canciones** con sugerencia de cejilla.
 - **Guitarra**: mástil interactivo, 33 acordes con diagrama, generador de acordes con cejilla, 16 rasgueos (pop, balada, cumbia, vals, 6/8, reggae, arpegios, travis…) con metrónomo, afinador y trucos.
 - **Ritmo**: metrónomo preciso, figuras, compases y juego de pulso.
 - **Oído**: 6 ejercicios con puntaje (mayor/menor, intervalos, acordes, grados, progresiones, notas).
-- **Canto**: afinador con trazo de la voz, "repite la nota", medidor de rango vocal, calentamientos y técnica.
+- **Canto**: afinador con trazo de la voz, "repite la nota", perfil vocal orientativo (tipo y subtipo: ligero, lírico, spinto, dramático…), calentamientos y técnica.
 - **Teoría**: 15 lecciones con sonido + glosario. **Ruta** de aprendizaje con progreso guardado.
 
 ## Teclado del PC → piano
@@ -29,6 +29,12 @@ python3 -m http.server 8080
 ```
 Abre http://localhost:8080
 
+## Diseño
+- Tipografía única: **Bricolage Grotesque** (variable, OFL), incluida en `vendor/fonts/`.
+- Apariencia **Sistema / Claro / Oscuro** (arriba a la derecha). Se guarda solo en este dispositivo.
+- Superficies planas, sin degradados ni emojis: iconos SVG propios en `js/core/icons.js`. El único color vivo es el de las 12 notas, igual en todos los instrumentos.
+- Fondo 3D: un lecho de cuerdas que vibra con el color de cada nota que suena. Queda quieto cuando no suena nada y respeta "reducir movimiento".
+
 ## Detalles técnicos
 - HTML + CSS + módulos ES, sin compilación. three.js 0.187 (MIT) incluido en `vendor/`.
 - Todo el sonido se sintetiza con Web Audio (sin descargas): piano por síntesis aditiva, guitarra por Karplus-Strong con afinación corregida. Afinación estándar **La4 = 440 Hz** (ISO 16), verificada con un detector de tono: error ≤ 0,4 cents.
@@ -37,4 +43,4 @@ Abre http://localhost:8080
 - Documentación del proyecto (AI CDL): [`docs/AI-CDL.md`](docs/AI-CDL.md)
 
 ## Licencia
-Código y contenido: MIT. three.js: MIT (ver `vendor/three/LICENSE`).
+Código y contenido: MIT. three.js: MIT (ver `vendor/three/LICENSE`). Bricolage Grotesque: SIL OFL 1.1 (ver `vendor/fonts/BricolageGrotesque-OFL.txt`).

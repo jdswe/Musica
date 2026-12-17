@@ -1,7 +1,8 @@
 // Afinador reutilizable (voz y guitarra). El audio del micrófono se analiza en memoria y no se guarda.
-import { h, svg, nn, toast } from '../core/ui.js';
+import { h, svg, nn, toast, setLabel } from '../core/ui.js';
 import { microphone } from '../core/audio.js';
 import { detectPitch } from '../core/pitch.js';
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 import * as T from '../core/theory.js';
 
 /**
@@ -15,15 +16,15 @@ export function tunerWidget({ targets = null, onPitch, trail = true } = {}) {
   const history = [];
   const noteEl = h('div.tuner-note', '—');
   const centsEl = h('div.tuner-cents', 'Activa el micrófono y canta o toca una nota');
-  const needle = svg('line', { x1: 150, y1: 150, x2: 150, y2: 30, stroke: '#ffc46b', 'stroke-width': 5, 'stroke-linecap': 'round', style: 'transition: transform .08s; transform-origin: 150px 150px' });
+  const needle = svg('line', { x1: 150, y1: 150, x2: 150, y2: 30, stroke: 'var(--accent)', 'stroke-width': 5, 'stroke-linecap': 'round', style: 'transition: transform .08s; transform-origin: 150px 150px' });
   const gauge = svg('svg', { viewBox: '0 0 300 170', role: 'img', 'aria-label': 'Aguja de afinación' },
-    svg('path', { d: 'M30 150 A120 120 0 0 1 270 150', fill: 'none', stroke: '#2c3563', 'stroke-width': 18, 'stroke-linecap': 'round' }),
-    svg('path', { d: 'M138 31 A120 120 0 0 1 162 31', fill: 'none', stroke: '#3ddc97', 'stroke-width': 18 }),
+    svg('path', { d: 'M30 150 A120 120 0 0 1 270 150', fill: 'none', stroke: 'var(--line)', 'stroke-width': 18, 'stroke-linecap': 'round' }),
+    svg('path', { d: 'M138 31 A120 120 0 0 1 162 31', fill: 'none', stroke: 'var(--ok)', 'stroke-width': 18 }),
     ...[-50, -25, 0, 25, 50].map((c) => {
       const a = ((c / 50) * 60 - 90) * Math.PI / 180;
-      return svg('text', { x: 150 + 140 * Math.cos(a), y: 150 + 140 * Math.sin(a) + 4, 'text-anchor': 'middle', 'font-size': 11, fill: '#a9b0cc' }, (c > 0 ? '+' : '') + c);
+      return svg('text', { x: 150 + 140 * Math.cos(a), y: 150 + 140 * Math.sin(a) + 4, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--ink-2)' }, (c > 0 ? '+' : '') + c);
     }),
-    needle, svg('circle', { cx: 150, cy: 150, r: 9, fill: '#ffc46b' }));
+    needle, svg('circle', { cx: 150, cy: 150, r: 9, fill: 'var(--accent)' }));
   const canvas = h('canvas.trail', { width: 900, height: 280, 'aria-label': 'Trazo de tu afinación en el tiempo', role: 'img' });
   const btn = h('button.btn.primary', { on: { click: toggle } }, '🎤 Activar micrófono');
   const privacy = h('p.small.muted', '🔒 El sonido se analiza solo en tu navegador: no se graba ni se envía a ningún sitio.');
@@ -33,7 +34,7 @@ export function tunerWidget({ targets = null, onPitch, trail = true } = {}) {
     try {
       mic = await microphone();
       buf = new Float32Array(mic.analyser.fftSize);
-      btn.textContent = '⏹ Detener micrófono';
+      setLabel(btn, '⏹ Detener micrófono');
       loop();
     } catch (e) {
       toast('No pude usar el micrófono. Revisa el permiso del navegador.', 'bad');
@@ -42,7 +43,7 @@ export function tunerWidget({ targets = null, onPitch, trail = true } = {}) {
   }
   function stop() {
     cancelAnimationFrame(raf); mic?.stop(); mic = null;
-    btn.textContent = '🎤 Activar micrófono';
+    setLabel(btn, '🎤 Activar micrófono');
     onPitch?.(null);
   }
   function loop() {
@@ -82,12 +83,12 @@ export function tunerWidget({ targets = null, onPitch, trail = true } = {}) {
     const lo = Math.round(center) - 7, hi = lo + 14;
     const y = (m) => H - ((m - lo) / (hi - lo)) * H;
     for (let m = lo; m <= hi; m++) {
-      x.fillStyle = [1, 3, 6, 8, 10].includes(T.mod(m)) ? 'rgba(255,255,255,.025)' : 'rgba(255,255,255,.055)';
+      x.fillStyle = [1, 3, 6, 8, 10].includes(T.mod(m)) ? css('--trail-b') : css('--trail-w');
       x.fillRect(0, y(m + 0.5), W, H / 14);
-      x.fillStyle = '#a9b0cc'; x.font = '13px system-ui';
+      x.fillStyle = css('--ink-2'); x.font = '500 13px "Bricolage Grotesque", system-ui';
       x.fillText(nn(T.mod(m)) + (Math.floor(m / 12) - 1), 6, y(m) + 4);
     }
-    if (guide != null) { x.strokeStyle = 'rgba(61,220,151,.8)'; x.lineWidth = 3; x.setLineDash([8, 6]); x.beginPath(); x.moveTo(0, y(guide)); x.lineTo(W, y(guide)); x.stroke(); x.setLineDash([]); }
+    if (guide != null) { x.strokeStyle = css('--ok'); x.lineWidth = 3; x.setLineDash([8, 6]); x.beginPath(); x.moveTo(0, y(guide)); x.lineTo(W, y(guide)); x.stroke(); x.setLineDash([]); }
     x.lineWidth = 4; x.lineCap = 'round';
     let prev = null;
     history.forEach((v, i) => {

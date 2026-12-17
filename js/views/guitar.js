@@ -1,5 +1,5 @@
 // Guitarra acústica: mástil interactivo, acordes, escalas, rasgueos con sonido y trucos.
-import { h, svg, nn, chordLabel, tabs, toast } from '../core/ui.js';
+import { h, svg, nn, chordLabel, tabs, toast, setLabel } from '../core/ui.js';
 import * as T from '../core/theory.js';
 import { audio, pluck, strum, chuck, click, Scheduler, at, now } from '../core/audio.js';
 import { tunerWidget } from './tuner.js';
@@ -80,15 +80,15 @@ export function chordDiagram(shape, name) {
   g.append(svg('rect', { x: x0, y: y0, width: sw * 5, height: fh * 5, fill: '#2a1d12', rx: 3 }));
   for (let i = 0; i < 6; i++) g.append(svg('line', { x1: x0 + i * sw, y1: y0, x2: x0 + i * sw, y2: y0 + fh * 5, stroke: '#d8c9a8', 'stroke-width': 1 + (5 - i) * 0.25 }));
   for (let f = 0; f <= 5; f++) g.append(svg('line', { x1: x0, y1: y0 + f * fh, x2: x0 + sw * 5, y2: y0 + f * fh, stroke: f === 0 && start === 1 ? '#f5ecd9' : '#8b8b8b', 'stroke-width': f === 0 && start === 1 ? 5 : 1.5 }));
-  if (start > 1) g.append(svg('text', { x: x0 + sw * 5 + 5, y: y0 + fh * 0.7, 'font-size': 12, fill: '#ffc46b', 'font-weight': 700 }, start + 'ª'));
+  if (start > 1) g.append(svg('text', { x: x0 + sw * 5 + 5, y: y0 + fh * 0.7, 'font-size': 12, fill: 'var(--accent)', 'font-weight': 700 }, start + 'ª'));
   if (shape.barre) {
     const strs = shape.frets.map((f, i) => (f === shape.barre ? i : null)).filter((x) => x != null);
-    if (strs.length > 1) g.append(svg('rect', { x: x0 + strs[0] * sw - 7, y: y0 + (shape.barre - start + 0.5) * fh - 7, width: (strs[strs.length - 1] - strs[0]) * sw + 14, height: 14, rx: 7, fill: '#ffc46b' }));
+    if (strs.length > 1) g.append(svg('rect', { x: x0 + strs[0] * sw - 7, y: y0 + (shape.barre - start + 0.5) * fh - 7, width: (strs[strs.length - 1] - strs[0]) * sw + 14, height: 14, rx: 7, fill: 'var(--accent)' }));
   }
   shape.frets.forEach((f, i) => {
     const x = x0 + i * sw;
-    if (f < 0) g.append(svg('text', { x, y: y0 - 9, 'text-anchor': 'middle', 'font-size': 13, fill: '#ff6b6b', 'font-weight': 700 }, '×'));
-    else if (f === 0) g.append(svg('circle', { cx: x, cy: y0 - 13, r: 5, fill: 'none', stroke: '#3ddc97', 'stroke-width': 2 }));
+    if (f < 0) g.append(svg('text', { x, y: y0 - 9, 'text-anchor': 'middle', 'font-size': 13, fill: 'var(--bad)', 'font-weight': 700 }, '×'));
+    else if (f === 0) g.append(svg('circle', { cx: x, cy: y0 - 13, r: 5, fill: 'none', stroke: 'var(--ok)', 'stroke-width': 2 }));
     else {
       const y = y0 + (f - start + 0.5) * fh;
       const pc = T.mod(TUNING[i] + f);
@@ -179,19 +179,19 @@ function fretboardSection() {
     g.append(svg('defs', {}, svg('linearGradient', { id: 'wood', x1: 0, y1: 0, x2: 0, y2: 1 },
       svg('stop', { offset: 0, 'stop-color': '#4a2f1b' }), svg('stop', { offset: 1, 'stop-color': '#2b1a0e' }))));
     g.append(svg('rect', { x: left, y: top - 8, width: W - left - 10, height: sh * 5 + 16, fill: 'url(#wood)', rx: 4 }));
-    if (zone != null) g.append(svg('rect', { x: left + Math.max(0, zone - 0.5) * fw, y: top - 12, width: fw * (zone === 0 ? 4.5 : 5), height: sh * 5 + 24, fill: 'rgba(255,196,107,.12)', stroke: '#ffc46b', rx: 8 }));
+    if (zone != null) g.append(svg('rect', { x: left + Math.max(0, zone - 0.5) * fw, y: top - 12, width: fw * (zone === 0 ? 4.5 : 5), height: sh * 5 + 24, fill: 'rgba(255,196,107,.12)', stroke: 'var(--accent)', rx: 8 }));
     [3, 5, 7, 9, 15].forEach((f) => g.append(svg('circle', { cx: left + (f - 0.5) * fw, cy: top + sh * 2.5, r: 7, fill: '#d8c9a8', opacity: 0.5 })));
     [12].forEach((f) => { g.append(svg('circle', { cx: left + (f - 0.5) * fw, cy: top + sh * 1.5, r: 7, fill: '#d8c9a8', opacity: 0.5 }), svg('circle', { cx: left + (f - 0.5) * fw, cy: top + sh * 3.5, r: 7, fill: '#d8c9a8', opacity: 0.5 })); });
     g.append(svg('rect', { x: left - 6, y: top - 8, width: 7, height: sh * 5 + 16, fill: '#f5ecd9' }));
     for (let f = 1; f <= FRETS; f++) {
       g.append(svg('line', { x1: left + f * fw, y1: top - 8, x2: left + f * fw, y2: top + sh * 5 + 8, stroke: '#b8b8c0', 'stroke-width': 2.5 }));
-      g.append(svg('text', { x: left + (f - 0.5) * fw, y: H - 6, 'text-anchor': 'middle', 'font-size': 13, fill: '#a9b0cc' }, f));
+      g.append(svg('text', { x: left + (f - 0.5) * fw, y: H - 6, 'text-anchor': 'middle', 'font-size': 13, fill: 'var(--ink-2)' }, f));
     }
     // cuerdas: 1ª arriba (vista del guitarrista mirando hacia abajo)
     for (let s = 0; s < 6; s++) {
       const y = top + (5 - s) * sh;
       g.append(svg('line', { x1: left, y1: y, x2: W - 10, y2: y, stroke: '#e7d9b8', 'stroke-width': 1 + (5 - s) * 0.45 }));
-      g.append(svg('text', { x: 6, y: y + 4, 'font-size': 12, fill: '#a9b0cc' }, STRING_NAMES[s].split(' ')[0]));
+      g.append(svg('text', { x: 6, y: y + 4, 'font-size': 12, fill: 'var(--ink-2)' }, STRING_NAMES[s].split(' ')[0]));
     }
     for (let s = 0; s < 6; s++) {
       for (let f = 0; f <= FRETS; f++) {
@@ -231,7 +231,7 @@ function fretboardSection() {
       h('button.btn.ghost', { on: { click: () => { zone = null; zoneOut.textContent = 'Todo el mástil'; draw(); } } }, 'Ver todo'), degBtn),
     wrap, info,
     h('div.grid.g3', { style: { marginTop: '12px' } },
-      h('div.tip', h('b', 'Pentatónica menor = la llave del solo. '), 'Elige "La" + "Pentatónica menor" y usa ◀ ▶ para ver la "caja 1" en los trastes 5–8. Con esa caja puedes improvisar sobre casi cualquier canción en La menor o Do mayor.'),
+      h('div.tip', h('b', 'Pentatónica menor = la llave del solo. '), 'Elige "La" + "Pentatónica menor" y usa las flechas para ver la "caja 1" en los trastes 5–8. Con esa caja puedes improvisar sobre casi cualquier canción en La menor o Do mayor.'),
       h('div.tip', h('b', 'Memoriza el mástil: '), 'aprende primero las notas de la 6ª y la 5ª cuerda (modo "Solo notas naturales"). Son las raíces de todos los acordes con cejilla.'),
       h('div.tip', h('b', 'Octavas: '), 'una nota en la 6ª cuerda se repite 2 trastes más arriba en la 4ª cuerda. Busca este patrón de "forma" en el mástil.')));
 }
@@ -333,8 +333,8 @@ function strumSection(setUnmount) {
     });
   }
   function toggle() {
-    if (sched.running) { sched.stop(); playBtn.textContent = '▶ Tocar'; [...grid.children].forEach((el) => el.classList.remove('now')); return; }
-    audio(); sched.bpm = Number(bpm.value); sched.stepsPerBeat = pat.per; sched.start(); playBtn.textContent = '⏸ Parar';
+    if (sched.running) { sched.stop(); setLabel(playBtn, '▶ Tocar'); [...grid.children].forEach((el) => el.classList.remove('now')); return; }
+    audio(); sched.bpm = Number(bpm.value); sched.stepsPerBeat = pat.per; sched.start(); setLabel(playBtn, '⏸ Parar');
   }
   bpm.addEventListener('input', () => { sched.bpm = Number(bpm.value); bpmOut.textContent = bpm.value + ' bpm'; });
   patSel.addEventListener('change', () => { pat = PATTERNS[Number(patSel.value)]; sched.stepsPerBeat = pat.per; cells(); if (sched.running) { sched.stop(); sched.start(); } });

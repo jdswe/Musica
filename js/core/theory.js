@@ -4,14 +4,10 @@ export const SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#'
 export const FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const LATIN = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' };
 
-/** Color de cada clase de altura, ordenado como el arcoíris de la rueda de quintas. */
-export const NOTE_COLORS = [
-  '#ffd23f', '#7b4fd6', '#ff8c2b', '#3b6fe0', '#ff3fa4', '#2fae6e',
-  '#5a3fd6', '#ffa62b', '#26a8c9', '#ff4a3d', '#1fb58f', '#a14fe0',
-];
-// Asignación por posición en el círculo de quintas (C amarillo, G naranja, D rojo-naranja…)
-const FIFTHS_COLORS = ['#ffd23f', '#ffa62b', '#ff6b3d', '#ff3d4a', '#ff3fa4', '#c23fe0',
-  '#7b4fd6', '#3b6fe0', '#26a8c9', '#1fb58f', '#2fae6e', '#8bc34a'];
+/** Color de cada nota: espectro de luminosidad uniforme (OKLCH L 0.76), ordenado por el círculo de quintas.
+// Asignación por posición en el círculo de quintas (Do ocre, Sol naranja, Re coral…) */
+const FIFTHS_COLORS = ['#d0ad54', '#e89e64', '#f19488', '#ec91b1', '#d996d6', '#baa1f1', '#92aefb', '#64bbf1', '#3fc5d7', '#4dc9b1', '#7cc587', '#aabb63'];
+export const NOTE_COLORS = Array.from({ length: 12 }, (_, pc) => FIFTHS_COLORS[(pc * 7) % 12]);
 export function noteColor(pc) { return FIFTHS_COLORS[(pc * 7) % 12]; }
 
 export const mod = (n, m = 12) => ((n % m) + m) % m;

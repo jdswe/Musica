@@ -1,5 +1,5 @@
 // Canto: afinador con trazo, rango vocal, "repite la nota", calentamientos y técnica.
-import { h, nn, tabs, toast } from '../core/ui.js';
+import { h, nn, tabs, toast, setLabel } from '../core/ui.js';
 import * as T from '../core/theory.js';
 import { audio, piano, melody, now, tone, at } from '../core/audio.js';
 import { get, update } from '../core/store.js';
@@ -50,7 +50,7 @@ function matchSection(setUn) {
       bar.firstChild.style.width = Math.min(100, (holdMs / 1000) * 100) + '%';
       msg.textContent = Math.abs(diff) <= 25 ? '¡Ahí! Mantén…' : diff > 0 ? `Un poco ALTO (${Math.round(diff)} cents): baja` : `Un poco BAJO (${Math.round(diff)} cents): sube`;
       if (holdMs >= 1000) {
-        okCount++; toast('¡Afinado! 🎉', 'ok'); target = null; holdMs = 0; status.textContent = `✔ ${okCount}`;
+        okCount++; toast('¡Afinado!', 'ok'); target = null; holdMs = 0; setLabel(status, `✔ ${okCount}`);
         msg.textContent = 'Excelente. Pide otra nota.';
       }
     },

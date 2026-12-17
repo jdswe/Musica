@@ -1,5 +1,5 @@
 // Componentes reutilizables entre vistas.
-import { h, nn } from '../core/ui.js';
+import { h, nn, icon } from '../core/ui.js';
 import { piano, onNote, audio, at } from '../core/audio.js';
 import { noteColor, mod } from '../core/theory.js';
 
@@ -42,7 +42,7 @@ export function miniPiano({ from = 48, to = 72, labels = true, onPlay, flats = f
 
 /** Botón "▶ texto" que ejecuta fn con audio desbloqueado. */
 export function playBtn(label, fn, cls = 'btn') {
-  return h('button.' + cls.split(' ').join('.'), { on: { click: () => { audio(); fn(); } } }, '▶ ', label);
+  return h('button.' + cls.split(' ').join('.'), { on: { click: () => { audio(); fn(); } }, 'aria-label': label ? null : 'Reproducir' }, icon('play'), label);
 }
 
 export function noteDots(pcs, flats) {
@@ -57,7 +57,6 @@ export function keyboardMap() {
     { keys: ['S', 'D', '', 'G', 'H', 'J', '', 'L', 'Ñ'], black: true, notes: ['Do♯', 'Re♯', '', 'Fa♯', 'Sol♯', 'La♯', '', 'Do♯', 'Re♯'], offset: 0.8 },
     { keys: ['Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '-'], notes: ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si', 'Do', 'Re', 'Mi'], offset: 0.3 },
   ];
-  return h('div', { style: { fontSize: '.78rem', margin: '8px 0' } }, rows.map((r) => h('div', { style: { display: 'flex', gap: '3px', marginLeft: `${r.offset * 38}px`, marginBottom: '3px' } },
-    r.keys.map((k, i) => (k ? h('div', { style: { width: '35px', textAlign: 'center', borderRadius: '6px', padding: '3px 0', background: r.black ? '#111' : '#f5ecd9', color: r.black ? '#ffc46b' : '#111', border: '1px solid #444' } }, h('b', k), h('div', { style: { fontSize: '.62rem' } }, r.notes[i]))
-      : h('div', { style: { width: '35px' } }))))));
+  return h('div.kmap', { role: 'img', 'aria-label': 'Mapa del teclado del computador al piano' }, rows.map((r) => h('div.kmap-row', { style: { '--off': r.offset } },
+    r.keys.map((k, i) => (k ? h('div.kmap-key' + (r.black ? '.blk' : ''), h('b', k), h('span', r.notes[i])) : h('div.kmap-gap'))))));
 }

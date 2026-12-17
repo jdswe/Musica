@@ -153,19 +153,19 @@ function rangeChart(d) {
   const g = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'vp-chart', role: 'img', 'aria-label': 'Tu rango vocal sobre el teclado' });
   for (let m = LO; m <= HI; m++) {
     const black = [1, 3, 6, 8, 10].includes(m % 12);
-    g.append(svg('rect', { x: x(m) - 6, y: black ? 60 : 64, width: 12, height: black ? 22 : 40, fill: black ? '#1a1d3a' : '#e9e2d0', rx: 2, opacity: 0.9 }));
-    if (m % 12 === 0) g.append(svg('text', { x: x(m), y: 118, 'text-anchor': 'middle', 'font-size': 12, fill: '#a9b0cc' }, name(m)));
+    g.append(svg('rect', { x: x(m) - 6, y: black ? 60 : 64, width: 12, height: black ? 22 : 40, fill: black ? 'var(--key-black)' : 'var(--key-white)', rx: 2, opacity: 0.9 }));
+    if (m % 12 === 0) g.append(svg('text', { x: x(m), y: 118, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--ink-2)' }, name(m)));
   }
   T.VOICE_PROFILES.forEach((v, i) => {
-    g.append(svg('rect', { x: x(v.low), y: 4 + i * 0, width: x(v.high) - x(v.low), height: 4, fill: 'rgba(255,255,255,.07)' }));
+    g.append(svg('rect', { x: x(v.low), y: 4 + i * 0, width: x(v.high) - x(v.low), height: 4, fill: 'var(--line)' }));
   });
   if (d.low != null && d.high != null) {
-    g.append(svg('rect', { x: x(d.low), y: 14, width: Math.max(4, x(d.high) - x(d.low)), height: 16, rx: 8, fill: '#6bc5ff', opacity: 0.55 }));
-    g.append(svg('text', { x: x(d.low), y: 46, 'font-size': 13, fill: '#6bc5ff' }, `rango ${name(d.low)}–${name(d.high)}`));
+    g.append(svg('rect', { x: x(d.low), y: 14, width: Math.max(4, x(d.high) - x(d.low)), height: 16, rx: 8, fill: 'var(--accent)', opacity: 0.55 }));
+    g.append(svg('text', { x: x(d.low), y: 46, 'font-size': 13, fill: 'var(--accent)' }, `rango ${name(d.low)}–${name(d.high)}`));
   }
-  if (d.tessLow != null) g.append(svg('rect', { x: x(d.tessLow), y: 14, width: Math.max(4, x(d.tessHigh) - x(d.tessLow)), height: 16, rx: 8, fill: '#3ddc97' }));
-  if (d.passaggio != null) g.append(svg('line', { x1: x(d.passaggio), x2: x(d.passaggio), y1: 8, y2: 104, stroke: '#ff5c8a', 'stroke-width': 3, 'stroke-dasharray': '5 4' }),
-    svg('text', { x: x(d.passaggio) + 6, y: 58, 'font-size': 13, fill: '#ff5c8a' }, `quiebre ${name(d.passaggio)}`));
+  if (d.tessLow != null) g.append(svg('rect', { x: x(d.tessLow), y: 14, width: Math.max(4, x(d.tessHigh) - x(d.tessLow)), height: 16, rx: 8, fill: 'var(--ok)' }));
+  if (d.passaggio != null) g.append(svg('line', { x1: x(d.passaggio), x2: x(d.passaggio), y1: 8, y2: 104, stroke: 'var(--accent-2)', 'stroke-width': 3, 'stroke-dasharray': '5 4' }),
+    svg('text', { x: x(d.passaggio) + 6, y: 58, 'font-size': 13, fill: 'var(--accent-2)' }, `quiebre ${name(d.passaggio)}`));
   return h('div', { style: { overflowX: 'auto', margin: '14px 0' } }, g,
     h('p.small.muted', 'Azul: todo tu rango. Verde: tu zona cómoda. Rosa: donde cambia tu registro.'));
 }

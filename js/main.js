@@ -1,5 +1,6 @@
 import { audio, setVolume } from './core/audio.js';
 import * as store from './core/store.js';
+import { icon } from './core/icons.js';
 import { startStage } from './stage.js';
 
 const routes = {
@@ -12,44 +13,87 @@ const routes = {
   oido: () => import('./views/ear.js'),
   canto: () => import('./views/voice.js'),
 };
-const titles = { ruta: 'Ruta', teoria: 'Teoría', rueda: 'Rueda de tonalidades', piano: 'Piano 3D', guitarra: 'Guitarra', ritmo: 'Ritmo', oido: 'Oído', canto: 'Canto' };
 
 const app = document.getElementById('app');
-let current = null, token = 0;
+let current = null, token = 0, lastRoute = null;
 
-async function render() {
+/**
+ * Monta la vista del hash actual. keepScroll conserva la posición (al cambiar Do/C no se salta arriba).
+ * Si el usuario navega mientras una vista carga, la vista vieja se desmonta igual (antes quedaba viva).
+ */
+async function render({ keepScroll = false } = {}) {
   const [, name = 'ruta', ...rest] = location.hash.replace(/^#\/?/, '#').split(/[#/]/);
   const route = routes[name] ? name : 'ruta';
   const my = ++token;
+  const y = scrollY;
   if (current?.unmount) { try { current.unmount(); } catch (e) { console.error(e); } }
   current = null;
-  document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('active', a.dataset.route === route));
-  document.querySelectorAll('.nav a').forEach((a) => a.toggleAttribute('aria-current', a.dataset.route === route));
-  app.replaceChildren();
+  document.querySelectorAll('.nav a').forEach((a) => {
+    const on = a.dataset.route === route;
+    a.classList.toggle('active', on);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
   try {
     const mod = await routes[route]();
     if (my !== token) return;
     const view = document.createElement('div');
     view.className = 'view';
-    app.append(view);
-    current = (await mod.mount(view, rest)) || null;
-    document.title = `${titles[route]} · Escuela de Música 3D`;
-    window.scrollTo({ top: 0 });
+    app.replaceChildren(view);
+    const mounted = (await mod.mount(view, rest)) || null;
+    if (my !== token) { mounted?.unmount?.(); return; }
+    current = mounted;
+    document.title = 'Music';
+    if (keepScroll && route === lastRoute) window.scrollTo({ top: y }); else window.scrollTo({ top: 0 });
+    lastRoute = route;
   } catch (e) {
     console.error(e);
     app.textContent = 'No se pudo cargar esta sección. Recarga la página.';
   }
 }
-window.addEventListener('hashchange', render);
+window.addEventListener('hashchange', () => render());
 
-// Preferencia Do/C
-const namingBtn = document.getElementById('naming');
-function paintNaming() { namingBtn.textContent = store.naming() === 'latin' ? 'Do Re Mi' : 'C D E'; }
-namingBtn.addEventListener('click', () => {
-  store.update((s) => { s.prefs.naming = s.prefs.naming === 'latin' ? 'english' : 'latin'; });
-  paintNaming(); render();
-});
+// Iconos de la navegación (SVG propios, sin emojis)
+document.querySelectorAll('.nav a').forEach((a) => a.prepend(icon(a.dataset.icon, { size: 20 })));
+document.querySelector('.vol-ico').append(icon('volume', { size: 20 }));
+
+// Nombres de notas: Do Re Mi / C D E
+const latinBtn = document.getElementById('naming-latin'), engBtn = document.getElementById('naming-english');
+function paintNaming() {
+  const latin = store.naming() === 'latin';
+  latinBtn.setAttribute('aria-pressed', String(latin)); engBtn.setAttribute('aria-pressed', String(!latin));
+}
+function setNaming(n) {
+  if (store.naming() === n) return;
+  store.update((s) => { s.prefs.naming = n; });
+  paintNaming(); render({ keepScroll: true });
+}
+latinBtn.addEventListener('click', () => setNaming('latin'));
+engBtn.addEventListener('click', () => setNaming('english'));
+latinBtn.title = 'Do Re Mi'; engBtn.title = 'C D E';
 paintNaming();
+
+// Apariencia: Sistema / Claro / Oscuro (preferencia de este dispositivo)
+const appearance = document.getElementById('appearance');
+const themeIcons = { system: 'system', light: 'sun', dark: 'moon' };
+appearance.querySelectorAll('button').forEach((b) => b.append(icon(themeIcons[b.dataset.theme], { size: 18 })));
+function paintTheme() {
+  const t = document.documentElement.dataset.theme;
+  appearance.querySelectorAll('button').forEach((b) => { const on = b.dataset.theme === t; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+}
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('music:appearance', t); } catch { /* sin almacenamiento: vale para esta sesión */ }
+  paintTheme(); window.dispatchEvent(new Event('themechange'));
+}
+appearance.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setTheme(b.dataset.theme); });
+appearance.addEventListener('keydown', (e) => {
+  const order = ['system', 'light', 'dark'];
+  const i = order.indexOf(document.documentElement.dataset.theme);
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); setTheme(order[(i + 1) % 3]); appearance.querySelector(`[data-theme="${order[(i + 1) % 3]}"]`).focus(); }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); setTheme(order[(i + 2) % 3]); appearance.querySelector(`[data-theme="${order[(i + 2) % 3]}"]`).focus(); }
+});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => window.dispatchEvent(new Event('themechange')));
+paintTheme();
 
 // Volumen
 const vol = document.getElementById('volume');

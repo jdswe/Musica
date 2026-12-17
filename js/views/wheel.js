@@ -1,5 +1,5 @@
 // Rueda de tonalidades interactiva: selector, grados, progresiones, mayor vs menor y transportador.
-import { h, svg, nn, chordLabel, toast } from '../core/ui.js';
+import { h, svg, nn, chordLabel, toast, setLabel } from '../core/ui.js';
 import * as T from '../core/theory.js';
 import { audio, chord as playChord, now, melody, at, strum } from '../core/audio.js';
 import { miniPiano, noteDots } from './components.js';
@@ -202,7 +202,7 @@ export function mount(root) {
     h('button.btn', { 'data-mode': 'major', 'aria-pressed': 'true', on: { click: () => setMode('major') } }, '☀ Mayor'),
     h('button.btn', { 'data-mode': 'minor', 'aria-pressed': 'false', on: { click: () => setMode('minor') } }, '☾ Menor'),
   ];
-  const instBtn = h('button.btn', { on: { click: () => { instrument = instrument === 'piano' ? 'guitar' : 'piano'; instBtn.textContent = instrument === 'piano' ? '🎹 Sonido: piano' : '🎸 Sonido: guitarra'; } } }, '🎹 Sonido: piano');
+  const instBtn = h('button.btn', { on: { click: () => { instrument = instrument === 'piano' ? 'guitar' : 'piano'; setLabel(instBtn, instrument === 'piano' ? '🎹 Sonido: piano' : '🎸 Sonido: guitarra'); } } }, '🎹 Sonido: piano');
   const sevBtn = h('button.btn', { 'aria-pressed': 'false', on: { click: () => { sevenths = !sevenths; sevBtn.setAttribute('aria-pressed', String(sevenths)); renderPanel(); } } }, '7 Con séptimas');
   const mini = miniPiano({ from: 48, to: 76, labels: true });
 
@@ -296,7 +296,7 @@ export function mount(root) {
   let astro = null;
 
   root.append(
-    h('h1', 'Rueda de tonalidades'),
+    h('h1', 'Tonalidades'),
     stage,
     h('div.wheel-wrap',
       h('div', svgFallback,

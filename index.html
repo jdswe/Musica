@@ -1,39 +1,50 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="system">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Escuela de Música 3D · Piano, Guitarra, Canto y Oído</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Music</title>
   <meta name="description" content="Aprende música desde cero: piano 3D, guitarra acústica, canto, oído y teoría, con sonido real e interactivo.">
-  <meta name="theme-color" content="#0b0f1e">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'">
+  <meta name="theme-color" content="#111216" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#E3E5E8" media="(prefers-color-scheme: light)">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="vendor/fonts/bricolage-grotesque-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
+  <script src="js/theme.js"></script>
 </head>
 <body>
   <a class="skip" href="#app">Saltar al contenido</a>
   <canvas id="stage" aria-hidden="true"></canvas>
   <header class="topbar">
-    <a class="brand" href="#/ruta" aria-label="Escuela de Música 3D, inicio">
-      <span class="brand-mark" aria-hidden="true">𝄞</span><span>Escuela<b>Música</b>3D</span>
+    <a class="brand" href="#/ruta" aria-label="Music, inicio">
+      <svg class="brand-mark" viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><g fill="none" stroke-width="5.5" stroke-linecap="butt"><path d="M17.01 5.30A15 15 0 0 1 22.99 5.30" stroke="#d0ad54"/><path d="M24.76 5.78A15 15 0 0 1 29.94 8.77" stroke="#e89e64"/><path d="M31.23 10.06A15 15 0 0 1 34.22 15.24" stroke="#f19488"/><path d="M34.70 17.01A15 15 0 0 1 34.70 22.99" stroke="#ec91b1"/><path d="M34.22 24.76A15 15 0 0 1 31.23 29.94" stroke="#d996d6"/><path d="M29.94 31.23A15 15 0 0 1 24.76 34.22" stroke="#baa1f1"/><path d="M22.99 34.70A15 15 0 0 1 17.01 34.70" stroke="#92aefb"/><path d="M15.24 34.22A15 15 0 0 1 10.06 31.23" stroke="#64bbf1"/><path d="M8.77 29.94A15 15 0 0 1 5.78 24.76" stroke="#3fc5d7"/><path d="M5.30 22.99A15 15 0 0 1 5.30 17.01" stroke="#4dc9b1"/><path d="M5.78 15.24A15 15 0 0 1 8.77 10.06" stroke="#7cc587"/><path d="M10.06 8.77A15 15 0 0 1 15.24 5.78" stroke="#aabb63"/></g><circle cx="20" cy="20" r="4" fill="currentColor"/></svg><span class="wordmark">Music</span>
     </a>
     <nav class="nav" aria-label="Secciones">
-      <a href="#/ruta" data-route="ruta">Ruta</a>
-      <a href="#/teoria" data-route="teoria">Teoría</a>
-      <a href="#/rueda" data-route="rueda">Rueda</a>
-      <a href="#/piano" data-route="piano">Piano 3D</a>
-      <a href="#/guitarra" data-route="guitarra">Guitarra</a>
-      <a href="#/ritmo" data-route="ritmo">Ritmo</a>
-      <a href="#/oido" data-route="oido">Oído</a>
-      <a href="#/canto" data-route="canto">Canto</a>
+      <a href="#/ruta" data-route="ruta" data-icon="route">Ruta</a>
+      <a href="#/teoria" data-route="teoria" data-icon="book">Teoría</a>
+      <a href="#/rueda" data-route="rueda" data-icon="wheel">Rueda</a>
+      <a href="#/piano" data-route="piano" data-icon="piano">Piano</a>
+      <a href="#/guitarra" data-route="guitarra" data-icon="guitar">Guitarra</a>
+      <a href="#/ritmo" data-route="ritmo" data-icon="metronome">Ritmo</a>
+      <a href="#/oido" data-route="oido" data-icon="ear">Oído</a>
+      <a href="#/canto" data-route="canto" data-icon="mic">Canto</a>
     </nav>
     <div class="top-tools">
-      <button id="naming" class="chip" title="Cambiar nombres de notas" aria-label="Cambiar nombres de notas entre Do Re Mi y C D E">Do · C</button>
-      <label class="vol" title="Volumen"><span aria-hidden="true">🔊</span><input id="volume" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volumen general"></label>
+      <div class="seg" role="group" aria-label="Nombres de las notas">
+        <button type="button" id="naming-latin" aria-pressed="true">Do</button>
+        <button type="button" id="naming-english" aria-pressed="false">C</button>
+      </div>
+      <label class="vol" title="Volumen"><span class="vol-ico" aria-hidden="true"></span><input id="volume" name="volume" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volumen general"></label>
+      <div class="seg seg-icons" role="radiogroup" aria-label="Apariencia" id="appearance">
+        <button type="button" role="radio" data-theme="system" aria-label="Como el sistema" title="Como el sistema"></button>
+        <button type="button" role="radio" data-theme="light" aria-label="Claro" title="Claro"></button>
+        <button type="button" role="radio" data-theme="dark" aria-label="Oscuro" title="Oscuro"></button>
+      </div>
     </div>
   </header>
   <main id="app" tabindex="-1"></main>
-  <noscript><p class="panel">Esta escuela necesita JavaScript para sonar y moverse.</p></noscript>
+  <noscript><p class="panel">Music necesita JavaScript para sonar y moverse.</p></noscript>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>
